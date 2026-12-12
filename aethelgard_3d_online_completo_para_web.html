@@ -1,0 +1,2324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aethelgard 3D Online - MMORPG Multijugador</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #eab308;
+            --panel-bg: rgba(12, 16, 26, 0.90);
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #070a12;
+            font-family: 'Inter', sans-serif;
+            color: #e2e8f0;
+        }
+        .font-rpg { font-family: 'Cinzel', serif; }
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        .rpg-panel {
+            background: var(--panel-bg);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), inset 0 0 14px rgba(234, 179, 8, 0.06);
+            backdrop-filter: blur(10px);
+        }
+        .rpg-btn {
+            background: linear-gradient(180deg, #27303f 0%, #151a24 100%);
+            border: 1px solid #475569;
+            transition: all 0.15s ease;
+        }
+        .rpg-btn:hover:not(:disabled) {
+            border-color: #eab308;
+            box-shadow: 0 0 12px rgba(234, 179, 8, 0.35);
+            transform: translateY(-1px);
+        }
+        .rpg-btn-gold {
+            background: linear-gradient(180deg, #ca8a04 0%, #854d0e 100%);
+            border: 1px solid #fde047;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.85);
+        }
+        .rpg-btn-gold:hover:not(:disabled) {
+            background: linear-gradient(180deg, #eab308 0%, #a16207 100%);
+            box-shadow: 0 0 16px rgba(234, 179, 8, 0.55);
+        }
+        .rarity-common { border-color: #94a3b8; color: #cbd5e1; }
+        .rarity-rare { border-color: #3b82f6; color: #60a5fa; box-shadow: inset 0 0 8px rgba(59, 130, 246, 0.25); }
+        .rarity-epic { border-color: #a855f7; color: #c084fc; box-shadow: inset 0 0 10px rgba(168, 85, 247, 0.3); }
+        .rarity-legendary { border-color: #f59e0b; color: #fbbf24; box-shadow: inset 0 0 12px rgba(245, 158, 11, 0.4); }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #eab308; }
+
+        .floating-label {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            pointer-events: none;
+            white-space: nowrap;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.95);
+            font-weight: 700;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+    <div id="worldLabelsLayer" class="fixed inset-0 pointer-events-none overflow-hidden z-5"></div>
+
+    <!-- PANTALLA DE CREACIÓN DE PERSONAJE Y SALA MULTIJUGADOR -->
+    <div id="charCreationScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 overflow-y-auto">
+        <div class="rpg-panel w-full max-w-4xl rounded-2xl p-6 md:p-8 border-amber-500/40 my-auto">
+            <div class="text-center mb-6">
+                <span class="text-xs font-bold tracking-widest uppercase text-cyan-400 bg-cyan-950/70 border border-cyan-500/40 px-3 py-1 rounded-full">
+                    Edición 3D Multijugador Online
+                </span>
+                <h1 class="font-rpg text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-400 to-yellow-200 tracking-wider mt-2">
+                    AETHELGARD 3D
+                </h1>
+                <p class="text-slate-400 text-xs md:text-sm mt-1">Explora en 3D, combina clases y comparte el código de sala con tus amigos</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Columna 1: Identidad, Sala y Clase Principal -->
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-1">Tu Nombre</label>
+                            <input type="text" id="heroNameInput" maxlength="16" value="Kaelen"
+                                class="w-full bg-slate-900/90 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-cyan-400 mb-1">Sala / Servidor</label>
+                            <input type="text" id="roomCodeInput" maxlength="12" value="AETHEL-1"
+                                class="w-full bg-slate-900/90 border border-cyan-600/60 rounded-lg px-3 py-2 text-sm text-cyan-200 font-bold uppercase focus:outline-none focus:border-cyan-400">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">1. Clase Principal</label>
+                        <div id="primaryClassList" class="grid grid-cols-2 md:grid-cols-1 gap-2"></div>
+                    </div>
+                </div>
+
+                <!-- Columna 2: Subclase -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-cyan-400 mb-2">2. Subclase (Multiclase)</label>
+                        <p class="text-[11px] text-slate-400 mb-2">Aporta sinergia de atributos y desbloquea opciones de habilidad para elegir.</p>
+                        <div id="secondaryClassList" class="grid grid-cols-2 md:grid-cols-1 gap-2"></div>
+                    </div>
+                </div>
+
+                <!-- Columna 3: Resumen -->
+                <div class="bg-slate-900/85 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-widest text-slate-400">Arquetipo 3D</span>
+                        <h2 id="hybridTitle" class="font-rpg text-2xl font-bold text-amber-400 mt-0.5">Caballero Arcano</h2>
+                        <p id="hybridDesc" class="text-xs text-slate-300 mt-1.5 leading-relaxed"></p>
+
+                        <div class="mt-3 pt-3 border-t border-slate-800">
+                            <span class="text-[11px] font-semibold text-slate-400 uppercase">Atributos Iniciales</span>
+                            <div id="previewStats" class="grid grid-cols-2 gap-1.5 mt-1.5 text-xs"></div>
+                        </div>
+
+                        <div class="mt-3 pt-3 border-t border-slate-800">
+                            <span class="text-[11px] font-semibold text-slate-400 uppercase">Habilidad Inicial por Defecto</span>
+                            <div id="previewSkills" class="space-y-1 mt-1.5 text-xs"></div>
+                        </div>
+                    </div>
+
+                    <button id="startGameBtn" class="rpg-btn-gold w-full py-3 rounded-xl font-rpg font-bold text-base tracking-wide mt-5 shadow-lg cursor-pointer">
+                        ENTRAR AL MUNDO 3D
+                    </button>
+                    <p id="savedProfileHint" class="hidden text-[11px] text-emerald-400 text-center mt-2 font-medium">
+                        💾 Progreso guardado encontrado. Se cargará tu inventario y nivel automáticamente.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HUD IN-GAME -->
+    <div id="gameHUD" class="hidden fixed inset-0 pointer-events-none z-10">
+
+        <!-- SUPERIOR IZQUIERDA: Estado del Héroe -->
+        <div class="absolute top-3 left-3 pointer-events-auto flex items-start gap-2.5">
+            <div class="rpg-panel rounded-xl p-3 flex items-center gap-3 min-w-[260px] sm:min-w-[295px]">
+                <div class="relative">
+                    <div id="hudAvatar" class="w-12 h-12 rounded-lg bg-gradient-to-br from-amber-500 to-red-700 flex items-center justify-center font-rpg font-bold text-xl text-white border-2 border-amber-300">
+                        K
+                    </div>
+                    <div id="hudLevel" class="absolute -bottom-2 -right-2 bg-slate-900 border border-amber-400 text-amber-300 text-xs font-bold px-1.5 py-0.5 rounded">
+                        Nv.1
+                    </div>
+                </div>
+
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-1">
+                        <div class="truncate">
+                            <span id="hudGuildTag" class="text-amber-400 font-bold text-xs hidden">[TAG] </span>
+                            <span id="hudName" class="font-bold text-sm text-white">Kaelen</span>
+                        </div>
+                        <span id="hudGold" class="text-xs font-semibold text-yellow-400">🪙 <span>80</span></span>
+                    </div>
+                    <div id="hudClassTitle" class="text-[11px] text-cyan-300 truncate mb-1.5">Caballero Arcano</div>
+
+                    <div class="w-full bg-slate-950 h-3.5 rounded-full overflow-hidden border border-slate-700 relative mb-1">
+                        <div id="hudHpBar" class="bg-gradient-to-r from-red-700 to-red-500 h-full transition-all duration-150" style="width: 100%"></div>
+                        <span id="hudHpText" class="absolute inset-0 text-[10px] font-bold text-white flex items-center justify-center">150 / 150</span>
+                    </div>
+
+                    <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden border border-slate-700 relative mb-1">
+                        <div id="hudMpBar" class="bg-gradient-to-r from-blue-700 to-cyan-400 h-full transition-all duration-150" style="width: 100%"></div>
+                        <span id="hudMpText" class="absolute inset-0 text-[9px] font-bold text-white flex items-center justify-center">100 / 100</span>
+                    </div>
+
+                    <div class="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
+                        <div id="hudExpBar" class="bg-amber-400 h-full transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <button id="hudStatAlert" onclick="togglePanel('charPanel')" class="hidden rpg-btn-gold px-3 py-2 rounded-lg text-xs font-bold cursor-pointer animate-bounce">
+                + Puntos (<span id="hudStatPoints">0</span>)
+            </button>
+        </div>
+
+        <!-- SUPERIOR CENTRO: Zona y Controles de Cámara -->
+        <div class="absolute top-3 left-1/2 -translate-x-1/2 pointer-events-auto text-center flex flex-col items-center gap-1.5">
+            <div class="rpg-panel px-4 py-1.5 rounded-full flex items-center gap-2">
+                <span id="zoneIndicatorDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="zoneNameText" class="font-rpg text-xs sm:text-sm font-bold tracking-wider text-amber-200">CIUDAD DE AETHELGARD 3D</span>
+            </div>
+            <div class="hidden md:block text-[10px] text-slate-300 bg-slate-950/70 px-3 py-0.5 rounded-full border border-slate-800">
+                Clic Der + Arrastrar: Rotar Cámara • Rueda: Zoom • Clic Izq / F: Atacar
+            </div>
+            <button id="leaveDungeonBtn" onclick="exitDungeon()" class="hidden rpg-btn bg-red-950/90 border-red-500 text-red-200 text-xs px-3 py-1 rounded-full font-semibold cursor-pointer">
+                🚪 Salir de Mazmorra
+            </button>
+        </div>
+
+        <!-- SUPERIOR DERECHA: Guardado, Sala Multijugador y Radar 3D -->
+        <div class="absolute top-3 right-3 pointer-events-auto flex flex-col items-end gap-2">
+            <div class="flex items-center gap-1.5">
+                <button onclick="savePlayerProfile(true)" class="rpg-panel px-2.5 py-1 rounded-lg text-[11px] font-semibold text-emerald-300 hover:border-emerald-400 cursor-pointer" title="Guardar progreso e inventario">
+                    💾 Guardar
+                </button>
+                <button onclick="copyRoomInvite()" class="rpg-panel px-3 py-1 rounded-lg text-xs font-bold text-cyan-300 hover:border-cyan-400 flex items-center gap-1.5 cursor-pointer" title="Copiar código de sala para tus amigos">
+                    🌐 Sala: <span id="hudRoomCode" class="text-white">AETHEL-1</span> 📋
+                </button>
+            </div>
+            <div class="rpg-panel p-1.5 rounded-xl">
+                <canvas id="minimapCanvas" width="136" height="136" class="rounded-lg bg-slate-950 border border-slate-700 block"></canvas>
+                <div class="flex justify-between items-center text-[10px] text-slate-400 mt-1 px-1">
+                    <span id="playerCoords">X:0 Z:0</span>
+                    <span class="text-emerald-400 font-semibold">● Jugadores: <span id="onlineCount">1</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- INFERIOR IZQUIERDA: Chat Multijugador -->
+        <div id="chatContainer" class="hidden sm:flex flex-col absolute bottom-3 left-3 w-80 lg:w-96 h-44 rpg-panel rounded-xl pointer-events-auto overflow-hidden">
+            <div class="flex border-b border-slate-700 bg-slate-900/90 text-xs">
+                <button onclick="setChatTab('all')" id="tab-all" class="chat-tab px-3 py-1.5 font-semibold text-amber-400 border-b-2 border-amber-400 cursor-pointer">Sala / Global</button>
+                <button onclick="setChatTab('guild')" id="tab-guild" class="chat-tab px-3 py-1.5 font-semibold text-slate-400 hover:text-white cursor-pointer">Clan</button>
+                <button onclick="setChatTab('combat')" id="tab-combat" class="chat-tab px-3 py-1.5 font-semibold text-slate-400 hover:text-white cursor-pointer">Botín</button>
+            </div>
+            <div id="chatMessages" class="flex-1 p-2.5 overflow-y-auto space-y-1 text-xs leading-snug select-text"></div>
+            <form onsubmit="sendChatMessage(event)" class="flex border-t border-slate-700 bg-slate-950/90">
+                <input id="chatInput" type="text" placeholder="Habla con tus amigos en la sala..." maxlength="100"
+                    class="flex-1 bg-transparent px-2.5 py-1.5 text-xs text-white focus:outline-none">
+                <button type="submit" class="px-3 text-xs font-bold text-amber-400 hover:text-amber-300 cursor-pointer">Enviar</button>
+            </form>
+        </div>
+
+        <!-- INFERIOR CENTRO: Barra de Habilidades y Menús -->
+        <div class="absolute bottom-3 left-1/2 -translate-x-1/2 pointer-events-auto flex flex-col items-center gap-2 w-full max-w-md px-2">
+            <div id="interactPrompt" class="hidden bg-slate-900/95 border border-amber-400 text-amber-200 px-4 py-1.5 rounded-full text-xs font-semibold shadow-lg animate-bounce cursor-pointer" onclick="triggerInteraction()">
+                Pulsa <span class="bg-amber-500 text-slate-950 font-bold px-1.5 py-0.5 rounded mx-1">E</span> para interactuar
+            </div>
+
+            <div class="rpg-panel px-3 py-2 rounded-2xl flex items-center gap-2 sm:gap-3">
+                <div onclick="useBasicAttack()" class="relative w-12 h-12 rounded-xl bg-slate-900 border border-slate-500 flex flex-col items-center justify-center cursor-pointer hover:border-amber-400" title="Ataque Básico (Clic Izquierdo o F)">
+                    <span id="basicAttackIcon" class="text-xl">⚔️</span>
+                    <span class="text-[9px] text-slate-400 font-bold">CLIC/F</span>
+                </div>
+                <div id="skillBarSlots" class="flex items-center gap-2"></div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="togglePanel('charPanel')" class="rpg-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">👤 Héroe <span class="text-amber-400 text-[10px]">[C]</span></button>
+                <button onclick="togglePanel('invPanel')" class="rpg-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">🎒 Equipo <span class="text-amber-400 text-[10px]">[I]</span></button>
+                <button onclick="togglePanel('skillsPanel')" class="rpg-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">✨ Poderes <span class="text-amber-400 text-[10px]">[K]</span></button>
+                <button onclick="togglePanel('guildPanel')" class="rpg-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">🛡️ Clan <span class="text-amber-400 text-[10px]">[G]</span></button>
+            </div>
+        </div>
+
+        <!-- PANELES MODALES -->
+        <div id="charPanel" class="hidden fixed inset-0 sm:inset-auto sm:top-24 sm:left-6 z-30 rpg-panel sm:w-96 rounded-xl p-5 pointer-events-auto overflow-y-auto max-h-[85vh]">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                <h3 class="font-rpg text-lg font-bold text-amber-400">👤 Héroe y Atributos</h3>
+                <button onclick="togglePanel('charPanel')" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="bg-slate-900/80 p-3 rounded-lg border border-slate-700 mb-4 text-xs space-y-1">
+                <div class="flex justify-between"><span class="text-slate-400">Clase Principal:</span> <span id="cpPrimary" class="font-bold text-white"></span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Subclase:</span> <span id="cpSecondary" class="font-bold text-cyan-300"></span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Puntos Disponibles:</span> <span id="cpPoints" class="font-bold text-amber-400">0</span></div>
+            </div>
+            <div id="attributesContainer" class="space-y-2.5 mb-4"></div>
+            <div class="border-t border-slate-700 pt-3">
+                <h4 class="text-xs font-bold uppercase text-slate-400 mb-2">Estadísticas 3D</h4>
+                <div id="derivedStatsContainer" class="grid grid-cols-2 gap-2 text-xs"></div>
+            </div>
+        </div>
+
+        <div id="invPanel" class="hidden fixed inset-0 sm:inset-auto sm:top-24 sm:right-6 z-30 rpg-panel sm:w-[420px] rounded-xl p-5 pointer-events-auto overflow-y-auto max-h-[85vh]">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                <h3 class="font-rpg text-lg font-bold text-amber-400">🎒 Equipo 3D e Inventario</h3>
+                <button onclick="togglePanel('invPanel')" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-3">
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">Arma 3D en Mano</span>
+                    <div id="equippedWeaponSlot" class="text-xs font-semibold"></div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-3">
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">Armadura Equipada</span>
+                    <div id="equippedArmorSlot" class="text-xs font-semibold"></div>
+                </div>
+            </div>
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-bold uppercase text-slate-400">Mochila (<span id="invCount">0</span>/20)</span>
+                <span class="text-[11px] text-slate-400">Clic para equipar</span>
+            </div>
+            <div id="inventoryGrid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <div id="skillsPanel" class="hidden fixed inset-0 sm:inset-auto sm:top-24 sm:left-1/2 sm:-translate-x-1/2 z-30 rpg-panel sm:w-[500px] rounded-xl p-5 pointer-events-auto overflow-y-auto max-h-[85vh]">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-3">
+                <h3 class="font-rpg text-lg font-bold text-amber-400">✨ Grimorio y Habilidades Ocultas</h3>
+                <button onclick="togglePanel('skillsPanel')" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+            </div>
+            <p class="text-xs text-slate-300 mb-3">Elige qué habilidades equipar en tus 4 espacios (<b class="text-amber-400">1-4</b>). Explora el mundo 3D y las mazmorras buscando <b class="text-fuchsia-400">Altares Ocultos</b> para descubrir técnicas secretas.</p>
+            <div class="mb-3">
+                <span class="text-[11px] font-bold uppercase text-amber-300 block mb-1.5">Barra Equipada (Teclas 1 - 4)</span>
+                <div id="equippedSkillsConfig" class="grid grid-cols-4 gap-2"></div>
+            </div>
+            <span class="text-[11px] font-bold uppercase text-cyan-300 block mb-1.5">Habilidades Desbloqueadas (<span id="unlockedSkillCount">0</span>)</span>
+            <div id="skillsListContainer" class="space-y-2.5"></div>
+        </div>
+
+        <div id="guildPanel" class="hidden fixed inset-0 sm:inset-auto sm:top-24 sm:left-1/2 sm:-translate-x-1/2 z-30 rpg-panel sm:w-[480px] rounded-xl p-5 pointer-events-auto overflow-y-auto max-h-[85vh]">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                <h3 class="font-rpg text-lg font-bold text-amber-400">🛡️ Clanes del Servidor</h3>
+                <button onclick="togglePanel('guildPanel')" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+            </div>
+            <div id="guildContent"></div>
+        </div>
+
+        <div id="npcPanel" class="hidden fixed inset-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 z-40 rpg-panel sm:w-[440px] rounded-xl p-5 pointer-events-auto shadow-2xl border-amber-500/60">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-3">
+                <h3 id="npcModalTitle" class="font-rpg text-lg font-bold text-amber-400">NPC</h3>
+                <button onclick="closeNpcPanel()" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+            </div>
+            <p id="npcModalDialogue" class="text-xs text-slate-300 italic mb-4 bg-slate-900/80 p-3 rounded-lg border border-slate-700"></p>
+            <div id="npcModalBody" class="space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- MÓDULO PRINCIPAL 3D (THREE.JS) + SINCRONIZACIÓN MULTIJUGADOR Y GUARDADO -->
+    <script type="module">
+        import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+        import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+        import { getFirestore, doc, setDoc, getDoc, addDoc, collection, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+
+        // =========================================================================
+        // 1. DATOS DE CLASES, MULTICLASE, HABILIDADES OCULTAS Y OBJETOS
+        // =========================================================================
+        const CLASSES = {
+            warrior: {
+                id: 'warrior', name: 'Guerrero', icon: '⚔️', colorHex: 0xef4444, role: 'Tanque / Cuerpo a Cuerpo',
+                stats: { str: 5, int: 1, agi: 2, vit: 5 },
+                defaultSkillId: 'whirlwind',
+                skills: [
+                    { id: 'whirlwind', name: 'Tajo Torbellino', icon: '🌪️', cost: 20, cd: 4, type: 'aoe_melee', scaleStat: 'str', mult: 1.65, radius: 5.5, colorHex: 0xf87171, desc: 'Gira tu arma 3D dañando a todos los enemigos cercanos.' },
+                    { id: 'iron_will', name: 'Grito de Guerra', icon: '🛡️', cost: 25, cd: 10, type: 'buff_heal', scaleStat: 'vit', mult: 2.5, colorHex: 0xfbbf24, desc: 'Restaura salud y aumenta velocidad.' }
+                ]
+            },
+            mage: {
+                id: 'mage', name: 'Mago', icon: '🔮', colorHex: 0x3b82f6, role: 'Magia Elemental 3D',
+                stats: { str: 1, int: 6, agi: 2, vit: 2 },
+                defaultSkillId: 'fireball',
+                skills: [
+                    { id: 'fireball', name: 'Bola de Fuego', icon: '🔥', cost: 22, cd: 3, type: 'projectile_explode', scaleStat: 'int', mult: 1.95, radius: 5.0, colorHex: 0xf97316, desc: 'Lanza una esfera ígnea que explota en área.' },
+                    { id: 'frost_nova', name: 'Nova Arcana', icon: '❄️', cost: 30, cd: 7, type: 'aoe_freeze', scaleStat: 'int', mult: 1.5, radius: 7.0, colorHex: 0x38bdf8, desc: 'Onda gélida que daña y ralentiza enemigos.' }
+                ]
+            },
+            rogue: {
+                id: 'rogue', name: 'Pícaro', icon: '🗡️', colorHex: 0x10b981, role: 'Asesino Crítico',
+                stats: { str: 2, int: 2, agi: 6, vit: 3 },
+                defaultSkillId: 'fan_knives',
+                skills: [
+                    { id: 'fan_knives', name: 'Abanico de Dagas', icon: '🔪', cost: 18, cd: 3.5, type: 'fan_projectiles', scaleStat: 'agi', mult: 1.4, colorHex: 0x34d399, desc: 'Arroja 5 dagas en abanico frontal.' },
+                    { id: 'shadow_step', name: 'Paso Sombrío', icon: '👤', cost: 20, cd: 6, type: 'dash', scaleStat: 'agi', mult: 1.5, colorHex: 0xa855f7, desc: 'Teletransporte rápido hacia adelante.' }
+                ]
+            },
+            cleric: {
+                id: 'cleric', name: 'Clérigo', icon: '✨', colorHex: 0xeab308, role: 'Luz Sagrada / Sanación',
+                stats: { str: 2, int: 5, agi: 1, vit: 5 },
+                defaultSkillId: 'holy_smite',
+                skills: [
+                    { id: 'holy_smite', name: 'Castigo Divino', icon: '⚡', cost: 20, cd: 3.5, type: 'projectile_pierce', scaleStat: 'int', mult: 1.75, colorHex: 0xfde047, desc: 'Haz de luz que atraviesa enemigos.' },
+                    { id: 'divine_heal', name: 'Luz Restauradora', icon: '💖', cost: 30, cd: 8, type: 'heal_major', scaleStat: 'int', mult: 3.8, colorHex: 0x4ade80, desc: 'Gran curación divina.' }
+                ]
+            }
+        };
+
+        const HIDDEN_SKILLS_POOL = [
+            { id: 'meteor_swarm', name: 'Meteoro Arcano', icon: '☄️', cost: 38, cd: 8, type: 'projectile_explode', scaleStat: 'int', mult: 2.7, radius: 7.5, colorHex: 0xff4500, origin: 'Habilidad Oculta', desc: 'Invoca un impacto meteórico devastador en área.' },
+            { id: 'shadow_execution', name: 'Ejecución Sombría', icon: '💀', cost: 28, cd: 6.5, type: 'dash', scaleStat: 'agi', mult: 2.3, colorHex: 0x9333ea, origin: 'Habilidad Oculta', desc: 'Salto letal de las sombras con daño crítico masivo.' },
+            { id: 'solar_judgment', name: 'Juicio Solar', icon: '☀️', cost: 34, cd: 7.5, type: 'aoe_freeze', scaleStat: 'int', mult: 2.2, radius: 8.0, colorHex: 0xfacc15, origin: 'Habilidad Oculta', desc: 'Estallido celestial que purifica y paraliza enemigos cercanos.' },
+            { id: 'titan_bastion', name: 'Bastión Titánico', icon: '🌋', cost: 30, cd: 9, type: 'buff_heal', scaleStat: 'vit', mult: 3.6, colorHex: 0x10b981, origin: 'Habilidad Oculta', desc: 'Regenera gran cantidad de salud y otorga velocidad sobrehumana.' }
+        ];
+
+        const HYBRID_TITLES = {
+            'warrior_warrior': { title: 'Señor de la Guerra', desc: 'Fuerza bruta imparable en primera línea.' },
+            'warrior_mage': { title: 'Caballero Arcano', desc: 'Acero pesado combinado con explosiones arcanas.' },
+            'warrior_rogue': { title: 'Gladiador Letal', desc: 'Golpes críticos velozmente ejecutados.' },
+            'warrior_cleric': { title: 'Paladín Sagrado', desc: 'Defensor blindado bendecido con luz divina.' },
+            'mage_warrior': { title: 'Mago de Batalla', desc: 'Conjurador resistente al combate cercano.' },
+            'mage_mage': { title: 'Archimago Supremo', desc: 'Dominio absoluto de la destrucción elemental.' },
+            'mage_rogue': { title: 'Asesino Sombrío', desc: 'Teletransporte letal con magia oscura.' },
+            'mage_cleric': { title: 'Sabio Celestial', desc: 'Equilibrio entre destrucción arcana y sanación.' },
+            'rogue_warrior': { title: 'Duelista Espadachín', desc: 'Reflejos felinos y potencia física.' },
+            'rogue_mage': { title: 'Embaucador Arcano', desc: 'Dagas encantadas y explosiones de fuego.' },
+            'rogue_rogue': { title: 'Maestro de Sombras', desc: 'Velocidad máxima y precisión mortal.' },
+            'rogue_cleric': { title: 'Inquisidor Nocturno', desc: 'Cazador ágil con luz purificadora.' },
+            'cleric_warrior': { title: 'Cruzado Templario', desc: 'Fervor divino armado para aplastar el mal.' },
+            'cleric_mage': { title: 'Oráculo Astral', desc: 'Canaliza estrellas y luz sagrada.' },
+            'cleric_rogue': { title: 'Monje Místico', desc: 'Movilidad fluida y golpes sagrados.' },
+            'cleric_cleric': { title: 'Sumo Sacerdote', desc: 'Sanación divina constante.' }
+        };
+
+        const RARITIES = {
+            common: { id: 'common', name: 'Común', mult: 1.0, css: 'rarity-common', color: '#94a3b8', hex: 0x94a3b8 },
+            rare: { id: 'rare', name: 'Raro', mult: 1.35, css: 'rarity-rare', color: '#60a5fa', hex: 0x3b82f6 },
+            epic: { id: 'epic', name: 'Épico', mult: 1.75, css: 'rarity-epic', color: '#c084fc', hex: 0xa855f7 },
+            legendary: { id: 'legendary', name: 'Legendario', mult: 2.3, css: 'rarity-legendary', color: '#fbbf24', hex: 0xf59e0b }
+        };
+
+        const ITEM_TEMPLATES = [
+            { kind: 'weapon', wType: 'sword', name: 'Espada Ancha', icon: '⚔️', baseDmg: 15, range: 4.5, speed: 0.42, colorHex: 0xe2e8f0 },
+            { kind: 'weapon', wType: 'staff', name: 'Bastón Rúnico', icon: '🪄', baseDmg: 17, range: 18.0, speed: 0.50, colorHex: 0x60a5fa },
+            { kind: 'weapon', wType: 'dagger', name: 'Dagas Gemelas', icon: '🗡️', baseDmg: 12, range: 3.8, speed: 0.26, colorHex: 0x34d399 },
+            { kind: 'weapon', wType: 'bow', name: 'Arco Élfico', icon: '🏹', baseDmg: 16, range: 21.0, speed: 0.44, colorHex: 0xfde047 },
+            { kind: 'weapon', wType: 'mace', name: 'Martillo Sagrado', icon: '🔨', baseDmg: 19, range: 4.3, speed: 0.54, colorHex: 0xf59e0b },
+            { kind: 'armor', name: 'Armadura de Placas', icon: '🛡️', baseHp: 50, baseDef: 4 },
+            { kind: 'armor', name: 'Túnica Astral', icon: '👘', baseHp: 32, baseDef: 2, bonusInt: 3 },
+            { kind: 'armor', name: 'Cota Sombría', icon: '🦺', baseHp: 38, baseDef: 3, bonusAgi: 3 }
+        ];
+
+        function generateItem(level = 1, forcedRarity = null, forcedKind = null) {
+            const pool = forcedKind ? ITEM_TEMPLATES.filter(t => t.kind === forcedKind) : ITEM_TEMPLATES;
+            const tpl = pool[Math.floor(Math.random() * pool.length)];
+            let rarityKey = forcedRarity;
+            if (!rarityKey) {
+                const r = Math.random();
+                rarityKey = r < 0.52 ? 'common' : r < 0.82 ? 'rare' : r < 0.95 ? 'epic' : 'legendary';
+            }
+            const rar = RARITIES[rarityKey];
+            const scale = (1 + (level - 1) * 0.25) * rar.mult;
+            const item = {
+                uid: 'it_' + Math.random().toString(36).substr(2, 9),
+                name: `${tpl.name} ${rar.id !== 'common' ? '(' + rar.name + ')' : ''}`,
+                kind: tpl.kind, icon: tpl.icon, rarity: rar.id, rarityName: rar.name,
+                price: Math.round(25 * scale)
+            };
+            if (tpl.kind === 'weapon') {
+                item.wType = tpl.wType;
+                item.dmg = Math.round(tpl.baseDmg * scale);
+                item.range = tpl.range;
+                item.speed = tpl.speed;
+                item.colorHex = tpl.colorHex;
+            } else {
+                item.hp = Math.round(tpl.baseHp * scale);
+                item.def = Math.round(tpl.baseDef * scale);
+                item.bonusInt = tpl.bonusInt ? Math.round(tpl.bonusInt * rar.mult) : 0;
+                item.bonusAgi = tpl.bonusAgi ? Math.round(tpl.bonusAgi * rar.mult) : 0;
+            }
+            return item;
+        }
+
+        // =========================================================================
+        // 2. MOTOR GRÁFICO 3D (THREE.JS SCENE, LUCES, CÁMARA ORBITAL)
+        // =========================================================================
+        const canvas = document.getElementById('gameCanvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1324);
+        scene.fog = new THREE.FogExp2(0x0b1324, 0.013);
+
+        const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.5, 180);
+
+        // Iluminación 3D
+        const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfef08a, 1.35);
+        dirLight.position.set(35, 55, 30);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 1;
+        dirLight.shadow.camera.far = 160;
+        const d = 55;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        const worldGroup = new THREE.Group();
+        scene.add(worldGroup);
+
+        // =========================================================================
+        // 3. CONSTRUCTORES DE MODELOS 3D ESTILIZADOS (PERSONAJES, ARMAS, ENEMIGOS)
+        // =========================================================================
+        function buildWeaponMesh(wType, colorHex) {
+            const grp = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.6, roughness: 0.25, emissive: colorHex, emissiveIntensity: 0.25 });
+            if (wType === 'staff') {
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+                const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), mat);
+                orb.position.y = 1.0;
+                grp.add(pole, orb);
+            } else if (wType === 'bow') {
+                const arc = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.05, 8, 16, Math.PI), mat);
+                arc.rotation.z = -Math.PI / 2;
+                grp.add(arc);
+            } else if (wType === 'mace') {
+                const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.35), mat);
+                head.position.y = 0.65;
+                grp.add(handle, head);
+            } else {
+                const len = wType === 'dagger' ? 0.85 : 1.45;
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, len, 0.04), mat);
+                blade.position.y = len / 2;
+                const guard = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.12), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+                grp.add(blade, guard);
+            }
+            return grp;
+        }
+
+        function createCharacter3D(bodyColorHex, wType = 'sword', weaponColor = 0xe2e8f0) {
+            const group = new THREE.Group();
+
+            const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColorHex, roughness: 0.45 });
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 1.15, 12), bodyMat);
+            torso.position.y = 0.95;
+            torso.castShadow = true;
+            group.add(torso);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5 }));
+            head.position.y = 1.8;
+            head.castShadow = true;
+            group.add(head);
+
+            // Visor / Ojos para indicar dirección frontal (+Z)
+            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.15), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+            visor.position.set(0, 1.83, 0.28);
+            group.add(visor);
+
+            // Pivote del arma en mano derecha
+            const weaponPivot = new THREE.Group();
+            weaponPivot.position.set(0.55, 1.1, 0.2);
+            weaponPivot.rotation.x = Math.PI / 4;
+            const wMesh = buildWeaponMesh(wType, weaponColor);
+            weaponPivot.add(wMesh);
+            group.add(weaponPivot);
+
+            return { group, weaponPivot };
+        }
+
+        function createEnemy3D(typeKey) {
+            const grp = new THREE.Group();
+            if (typeKey === 'boss_lich') {
+                const robe = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.8, 12), new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.4 }));
+                robe.position.y = 1.4;
+                robe.castShadow = true;
+                const skull = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+                skull.position.y = 3.0;
+                const crown = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 8, 16), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706 }));
+                crown.rotation.x = Math.PI / 2;
+                crown.position.y = 3.5;
+                grp.add(robe, skull, crown);
+            } else if (typeKey === 'wolf') {
+                const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 1.35), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+                body.position.y = 0.55;
+                body.castShadow = true;
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.6), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+                head.position.set(0, 0.85, 0.75);
+                grp.add(body, head);
+            } else {
+                const col = typeKey === 'goblin' ? 0x22c55e : typeKey === 'skeleton' ? 0xe2e8f0 : 0x9333ea;
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.35, 1.1, 10), new THREE.MeshStandardMaterial({ color: col }));
+                body.position.y = 0.75;
+                body.castShadow = true;
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), new THREE.MeshStandardMaterial({ color: col }));
+                head.position.y = 1.5;
+                grp.add(body, head);
+            }
+            return grp;
+        }
+
+        // =========================================================================
+        // 4. ESTADO DEL JUEGO Y SISTEMA DE GUARDADO + MULTIJUGADOR
+        // =========================================================================
+        let selectedPrimary = 'warrior';
+        let selectedSecondary = 'mage';
+
+        const state = {
+            running: false,
+            zone: 'city',
+            dungeonFloor: 1,
+            roomCode: 'AETHEL-1',
+            worldBounds: 52,
+            camYaw: 0,
+            camPitch: 0.52,
+            camDist: 16,
+            isRightDragging: false,
+            lastMouse: { x: 0, y: 0 },
+            keys: {},
+            chatTab: 'all',
+            nearbyInteractable: null,
+
+            player: {
+                name: 'Kaelen',
+                primary: 'warrior',
+                secondary: 'mage',
+                hybridTitle: 'Caballero Arcano',
+                x: 0, y: 0, z: 8,
+                vy: 0,
+                onGround: true,
+                rotY: 0,
+                speed: 10.5,
+                level: 1, exp: 0, maxExp: 100, statPoints: 0,
+                stats: { str: 6, int: 7, agi: 4, vit: 7 },
+                hp: 150, maxHp: 150, mp: 100, maxMp: 100,
+                gold: 80,
+                attackCooldown: 0, swingAnim: 0, speedBuffTimer: 0, invulnTimer: 0,
+                weapon: null, armor: null, inventory: [],
+                unlockedSkills: [],
+                equippedSkills: [null, null, null, null],
+                meshGroup: null, weaponPivot: null
+            },
+
+            guild: null,
+            sharedGuilds: [
+                { id: 'g_fnx', name: 'Orden del Fénix', tag: 'FNX', level: 3, exp: 140, maxExp: 300, buffType: 'exp', members: ['Valerius', 'Lyra'] },
+                { id: 'g_shd', name: 'Cazadores Sombríos', tag: 'SHD', level: 2, exp: 90, maxExp: 200, buffType: 'dmg', members: ['Nyx', 'Kael'] }
+            ],
+
+            remotePlayers: {},
+            npcs: [],
+            enemies: [],
+            projectiles: [],
+            particles: [],
+            lootDrops: [],
+            hiddenShrines: [],
+            obstacles: [],
+            labels: []
+        };
+
+        // --- CONEXIÓN MULTIJUGADOR Y PERSISTENCIA (FIREBASE + RESPALDO LOCAL) ---
+        let db = null;
+        let auth = null;
+        let currentUid = null;
+        let fbReady = false;
+        let savedProfileData = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'aethelgard-3d-mmo';
+
+        function getLocalSaveKey() {
+            const nameInput = (document.getElementById('heroNameInput')?.value || 'Kaelen').trim().toLowerCase();
+            return `aethelgard_save_${nameInput}`;
+        }
+
+        function loadLocalFallbackProfile() {
+            try {
+                const raw = localStorage.getItem(getLocalSaveKey());
+                if (raw) {
+                    savedProfileData = JSON.parse(raw);
+                    const hint = document.getElementById('savedProfileHint');
+                    if (hint) hint.classList.remove('hidden');
+                    if (savedProfileData.primary) selectedPrimary = savedProfileData.primary;
+                    if (savedProfileData.secondary) selectedSecondary = savedProfileData.secondary;
+                    updateCreationUI();
+                } else {
+                    savedProfileData = null;
+                    const hint = document.getElementById('savedProfileHint');
+                    if (hint) hint.classList.add('hidden');
+                }
+            } catch (e) {}
+        }
+
+        async function initMultiplayerCloud() {
+            loadLocalFallbackProfile();
+            try {
+                if (typeof __firebase_config === 'undefined') return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUid = auth.currentUser?.uid || ('hero_' + Math.random().toString(36).substr(2, 8));
+                fbReady = true;
+                await loadPlayerProfileFromCloud();
+                listenToSharedGuilds();
+            } catch (err) {
+                console.warn("Sincronización local activa:", err);
+            }
+        }
+
+        async function loadPlayerProfileFromCloud() {
+            if (!fbReady || !currentUid) return;
+            try {
+                const profileRef = doc(db, 'artifacts', appId, 'users', currentUid, 'profile', 'saveData');
+                const snap = await getDoc(profileRef);
+                if (snap.exists()) {
+                    savedProfileData = snap.data();
+                    const hint = document.getElementById('savedProfileHint');
+                    if (hint) hint.classList.remove('hidden');
+                    if (savedProfileData.name) document.getElementById('heroNameInput').value = savedProfileData.name;
+                    if (savedProfileData.primary) selectedPrimary = savedProfileData.primary;
+                    if (savedProfileData.secondary) selectedSecondary = savedProfileData.secondary;
+                    updateCreationUI();
+                }
+            } catch (e) {}
+        }
+
+        window.savePlayerProfile = async function(manualNotify = false) {
+            if (!state.running) return;
+            const p = state.player;
+            const payload = {
+                name: p.name,
+                primary: p.primary,
+                secondary: p.secondary,
+                hybridTitle: p.hybridTitle,
+                level: p.level,
+                exp: p.exp,
+                maxExp: p.maxExp,
+                statPoints: p.statPoints,
+                stats: p.stats,
+                gold: p.gold,
+                weapon: p.weapon,
+                armor: p.armor,
+                inventory: p.inventory,
+                unlockedSkills: p.unlockedSkills.map(s => ({ ...s, currentCd: 0 })),
+                equippedSkillIds: p.equippedSkills.map(s => s ? s.id : null),
+                guild: state.guild,
+                updatedAt: Date.now()
+            };
+
+            try {
+                localStorage.setItem(`aethelgard_save_${p.name.trim().toLowerCase()}`, JSON.stringify(payload));
+            } catch (e) {}
+
+            if (fbReady && currentUid) {
+                try {
+                    const profileRef = doc(db, 'artifacts', appId, 'users', currentUid, 'profile', 'saveData');
+                    await setDoc(profileRef, payload, { merge: true });
+                } catch (e) {}
+            }
+
+            if (manualNotify) {
+                addChatMessage('all', 'Sistema', '💾 Progreso, inventario y habilidades guardados.', '#34d399');
+            }
+        };
+
+        async function syncPlayerNetwork() {
+            if (!fbReady || !currentUid || !state.running) return;
+            const p = state.player;
+            try {
+                const playerDoc = doc(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_players`, currentUid);
+                await setDoc(playerDoc, {
+                    name: p.name,
+                    guildTag: state.guild ? state.guild.tag : '',
+                    hybridTitle: p.hybridTitle,
+                    level: p.level,
+                    primary: p.primary,
+                    weaponType: p.weapon ? p.weapon.wType : 'sword',
+                    weaponColor: p.weapon ? p.weapon.colorHex : 0xe2e8f0,
+                    zone: state.zone,
+                    x: Number(p.x.toFixed(2)),
+                    y: Number(p.y.toFixed(2)),
+                    z: Number(p.z.toFixed(2)),
+                    rotY: Number(p.rotY.toFixed(2)),
+                    updatedAt: Date.now()
+                });
+            } catch (e) {}
+        }
+
+        function listenToRoomPlayers() {
+            if (!fbReady) return;
+            const q = collection(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_players`);
+            onSnapshot(q, (snapshot) => {
+                const activeIds = new Set();
+                snapshot.forEach(docSnap => {
+                    const id = docSnap.id;
+                    if (id === currentUid) return;
+                    const data = docSnap.data();
+                    if (Date.now() - (data.updatedAt || 0) > 25000) return;
+                    activeIds.add(id);
+                    updateRemotePlayerMesh(id, data);
+                });
+                Object.keys(state.remotePlayers).forEach(id => {
+                    if (!activeIds.has(id)) {
+                        scene.remove(state.remotePlayers[id].meshGroup);
+                        removeLabel(state.remotePlayers[id].labelId);
+                        delete state.remotePlayers[id];
+                    }
+                });
+            }, () => {});
+
+            // Escuchar chat de la sala en tiempo real
+            const chatCol = collection(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_chat`);
+            onSnapshot(chatCol, (snapshot) => {
+                const msgs = [];
+                snapshot.forEach(docSnap => msgs.push(docSnap.data()));
+                msgs.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+                const recent = msgs.slice(-45);
+                if (recent.length > 0) {
+                    chatHistory.length = 0;
+                    recent.forEach(m => {
+                        chatHistory.push({
+                            channel: m.channel || 'all',
+                            sender: m.sender || 'Aventurero',
+                            text: m.text || '',
+                            color: m.color || '#f8fafc'
+                        });
+                    });
+                    renderChat();
+                }
+            }, () => {});
+        }
+
+        function updateRemotePlayerMesh(id, data) {
+            let rp = state.remotePlayers[id];
+            if (!rp) {
+                const col = CLASSES[data.primary]?.colorHex || 0x38bdf8;
+                const char3d = createCharacter3D(col, data.weaponType || 'sword', data.weaponColor || 0xe2e8f0);
+                scene.add(char3d.group);
+                const labelId = createLabel(`${data.guildTag ? '[' + data.guildTag + '] ' : ''}${data.name} (Nv.${data.level})`, '#67e8f9');
+                rp = { meshGroup: char3d.group, targetPos: new THREE.Vector3(data.x, data.y, data.z), targetRot: data.rotY, labelId, zone: data.zone };
+                rp.meshGroup.position.set(data.x, data.y, data.z);
+                state.remotePlayers[id] = rp;
+            }
+            rp.targetPos.set(data.x, data.y, data.z);
+            rp.targetRot = data.rotY;
+            rp.zone = data.zone;
+            rp.meshGroup.visible = (data.zone === state.zone);
+            updateLabelText(rp.labelId, `${data.guildTag ? '[' + data.guildTag + '] ' : ''}${data.name} (Nv.${data.level})`);
+        }
+
+        function listenToSharedGuilds() {
+            if (!fbReady) return;
+            const gCol = collection(db, 'artifacts', appId, 'public', 'data', 'shared_guilds');
+            onSnapshot(gCol, (snap) => {
+                const cloudGuilds = [];
+                snap.forEach(d => cloudGuilds.push({ id: d.id, ...d.data() }));
+                if (cloudGuilds.length > 0) {
+                    state.sharedGuilds = cloudGuilds;
+                    if (state.guild) {
+                        const updatedMine = cloudGuilds.find(g => g.id === state.guild.id);
+                        if (updatedMine) state.guild = updatedMine;
+                    }
+                    if (!document.getElementById('guildPanel').classList.contains('hidden')) renderGuildPanel();
+                    updateHUD();
+                }
+            }, () => {});
+        }
+
+        setInterval(() => {
+            if (state.running) syncPlayerNetwork();
+        }, 120);
+
+        setInterval(() => {
+            if (state.running) savePlayerProfile(false);
+        }, 20000);
+
+        // =========================================================================
+        // 5. ETIQUETAS FLOTANTES 3D -> 2D PROYECTADAS
+        // =========================================================================
+        const labelsLayer = document.getElementById('worldLabelsLayer');
+        const labelRegistry = new Map();
+
+        function createLabel(text, color = '#ffffff', isSub = false) {
+            const id = 'lbl_' + Math.random().toString(36).substr(2, 9);
+            const el = document.createElement('div');
+            el.className = `floating-label ${isSub ? 'text-[10px]' : 'text-xs'}`;
+            el.style.color = color;
+            el.textContent = text;
+            labelsLayer.appendChild(el);
+            labelRegistry.set(id, { el, worldPos: new THREE.Vector3(), visible: true });
+            return id;
+        }
+
+        function updateLabelPos(id, x, y, z, visible = true) {
+            const item = labelRegistry.get(id);
+            if (!item) return;
+            item.worldPos.set(x, y, z);
+            item.visible = visible;
+        }
+
+        function updateLabelText(id, text) {
+            const item = labelRegistry.get(id);
+            if (item) item.el.textContent = text;
+        }
+
+        function removeLabel(id) {
+            const item = labelRegistry.get(id);
+            if (item) {
+                item.el.remove();
+                labelRegistry.delete(id);
+            }
+        }
+
+        function projectLabelsToScreen() {
+            const tempV = new THREE.Vector3();
+            labelRegistry.forEach(item => {
+                if (!item.visible) {
+                    item.el.style.display = 'none';
+                    return;
+                }
+                tempV.copy(item.worldPos).project(camera);
+                if (tempV.z > 1) {
+                    item.el.style.display = 'none';
+                } else {
+                    const sx = (tempV.x * 0.5 + 0.5) * window.innerWidth;
+                    const sy = (-(tempV.y * 0.5) + 0.5) * window.innerHeight;
+                    item.el.style.display = 'block';
+                    item.el.style.left = `${sx}px`;
+                    item.el.style.top = `${sy}px`;
+                }
+            });
+        }
+
+        // =========================================================================
+        // 6. MUNDO 3D ABIERTO Y MAZMORRAS 3D
+        // =========================================================================
+        function clearWorldEntities() {
+            while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+            state.npcs.forEach(n => removeLabel(n.labelId));
+            state.enemies.forEach(e => removeLabel(e.labelId));
+            state.lootDrops.forEach(l => removeLabel(l.labelId));
+            state.hiddenShrines.forEach(sh => removeLabel(sh.labelId));
+            state.npcs = [];
+            state.enemies = [];
+            state.lootDrops = [];
+            state.hiddenShrines = [];
+            state.projectiles.forEach(pr => scene.remove(pr.mesh));
+            state.projectiles = [];
+            state.obstacles = [];
+        }
+
+        function spawnHiddenSkillShrine(x, z, skillData) {
+            const grp = new THREE.Group();
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.9, 1.1, 0.5, 8),
+                new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.5 })
+            );
+            base.position.y = 0.25;
+            const crystal = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.55),
+                new THREE.MeshStandardMaterial({ color: skillData.colorHex, emissive: skillData.colorHex, emissiveIntensity: 0.75 })
+            );
+            crystal.position.y = 1.35;
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(0.85, 0.05, 8, 24),
+                new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xc026d3, emissiveIntensity: 0.6 })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 1.35;
+            grp.add(base, crystal, ring);
+            grp.position.set(x, 0, z);
+            worldGroup.add(grp);
+
+            const labelId = createLabel(`🔮 Altar Oculto: ${skillData.name}`, '#e879f9');
+            updateLabelPos(labelId, x, 2.3, z, true);
+            state.hiddenShrines.push({ x, z, skillData, mesh: grp, crystal, ring, labelId });
+        }
+
+        function setupCityWorld() {
+            clearWorldEntities();
+            state.zone = 'city';
+            state.worldBounds = 52;
+            scene.background = new THREE.Color(0x0c192c);
+            scene.fog = new THREE.FogExp2(0x0c192c, 0.011);
+
+            document.getElementById('zoneNameText').textContent = 'CIUDAD DE AETHELGARD 3D';
+            document.getElementById('zoneIndicatorDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+            document.getElementById('leaveDungeonBtn').classList.add('hidden');
+
+            const grass = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), new THREE.MeshStandardMaterial({ color: 0x143321, roughness: 0.9 }));
+            grass.rotation.x = -Math.PI / 2;
+            grass.receiveShadow = true;
+            worldGroup.add(grass);
+
+            const plaza = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 0.12, 32), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 }));
+            plaza.position.y = 0.06;
+            plaza.receiveShadow = true;
+            worldGroup.add(plaza);
+
+            const fountainBase = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.9, 0.8, 20), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+            fountainBase.position.y = 0.4;
+            const fountainWater = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.85, 20), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.4 }));
+            fountainWater.position.y = 0.42;
+            worldGroup.add(fountainBase, fountainWater);
+            state.obstacles.push({ x: 0, z: 0, r: 2.9 });
+
+            for (let i = 0; i < 38; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const dist = 21 + Math.random() * 28;
+                const tx = Math.cos(ang) * dist;
+                const tz = Math.sin(ang) * dist;
+                if (tz > 16 && Math.abs(tx) < 12) continue;
+
+                const tree = new THREE.Group();
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0x5c3a21 }));
+                trunk.position.y = 1.2;
+                trunk.castShadow = true;
+                const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.8, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+                leaves.position.y = 3.8;
+                leaves.castShadow = true;
+                tree.add(trunk, leaves);
+                tree.position.set(tx, 0, tz);
+                worldGroup.add(tree);
+                state.obstacles.push({ x: tx, z: tz, r: 0.9 });
+            }
+
+            createNPC3D('dungeon_keeper', '🌀 Portal de Mazmorras', 0, -13, 0xa855f7, true);
+            createNPC3D('blacksmith', '⚒️ Herrero Goran', -11, -3, 0xf97316, false);
+            createNPC3D('guild_master', '🚩 Heraldo de Clanes', 11, -3, 0xeab308, false);
+
+            const cityShrineSpots = [
+                { x: -34, z: -28, sk: HIDDEN_SKILLS_POOL[0] },
+                { x: 35, z: -24, sk: HIDDEN_SKILLS_POOL[1] }
+            ];
+            cityShrineSpots.forEach(sp => {
+                if (!state.player.unlockedSkills.some(s => s.id === sp.sk.id)) {
+                    spawnHiddenSkillShrine(sp.x, sp.z, sp.sk);
+                }
+            });
+
+            for (let i = 0; i < 12; i++) {
+                spawnEnemy3D(
+                    (Math.random() - 0.5) * 44,
+                    22 + Math.random() * 24,
+                    Math.random() < 0.6 ? 'goblin' : 'wolf',
+                    Math.max(1, state.player.level - 1 + Math.floor(Math.random() * 2))
+                );
+            }
+
+            state.player.x = 0;
+            state.player.z = 7;
+        }
+
+        function createNPC3D(id, name, x, z, colorHex, isPortal = false) {
+            const grp = new THREE.Group();
+            if (isPortal) {
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.22, 12, 32), new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.8 }));
+                ring.position.y = 2.1;
+                const core = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24), new THREE.MeshBasicMaterial({ color: 0x581c87, side: THREE.DoubleSide, transparent: true, opacity: 0.65 }));
+                core.position.y = 2.1;
+                grp.add(ring, core);
+            } else {
+                const char = createCharacter3D(colorHex, 'mace', 0xfbbf24);
+                grp.add(char.group);
+            }
+            grp.position.set(x, 0, z);
+            worldGroup.add(grp);
+
+            const labelId = createLabel(name, '#fde047');
+            updateLabelPos(labelId, x, isPortal ? 4.3 : 2.5, z, true);
+            state.npcs.push({ id, name, x, z, mesh: grp, labelId, isPortal });
+        }
+
+        window.enterDungeon = function(floor = 1) {
+            closeNpcPanel();
+            clearWorldEntities();
+            state.zone = 'dungeon';
+            state.dungeonFloor = floor;
+            state.worldBounds = 42;
+            scene.background = new THREE.Color(0x090514);
+            scene.fog = new THREE.FogExp2(0x090514, 0.018);
+
+            document.getElementById('zoneNameText').textContent = `CATACUMBAS 3D - PISO ${floor}`;
+            document.getElementById('zoneIndicatorDot').className = 'w-2.5 h-2.5 rounded-full bg-purple-500 animate-ping';
+            document.getElementById('leaveDungeonBtn').classList.remove('hidden');
+
+            const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(86, 86), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.85 }));
+            floorMesh.rotation.x = -Math.PI / 2;
+            floorMesh.receiveShadow = true;
+            worldGroup.add(floorMesh);
+
+            const pillarMat = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.6 });
+            const pillarCoords = [[-12, -10], [12, -10], [-12, 10], [12, 10], [-18, 0], [18, 0]];
+            pillarCoords.forEach(([px, pz]) => {
+                const pMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 6, 8), pillarMat);
+                pMesh.position.set(px, 3, pz);
+                pMesh.castShadow = true;
+                worldGroup.add(pMesh);
+                state.obstacles.push({ x: px, z: pz, r: 1.4 });
+            });
+
+            createNPC3D('exit_portal', '🚪 Portal de Salida', 0, -34, 0x10b981, true);
+
+            const secretSkill = HIDDEN_SKILLS_POOL[(floor + 1) % HIDDEN_SKILLS_POOL.length];
+            if (!state.player.unlockedSkills.some(s => s.id === secretSkill.id)) {
+                spawnHiddenSkillShrine(floor % 2 === 0 ? -30 : 30, 8, secretSkill);
+            }
+
+            const baseLvl = Math.max(1, state.player.level + (floor - 1));
+            for (let i = 0; i < 7; i++) {
+                spawnEnemy3D((Math.random() - 0.5) * 34, -14 + Math.random() * 26, Math.random() < 0.5 ? 'skeleton' : 'dark_mage', baseLvl);
+            }
+            spawnEnemy3D(0, 26, 'boss_lich', baseLvl + 1);
+
+            state.player.x = 0;
+            state.player.z = -28;
+            addChatMessage('all', 'Mazmorra', `⚔️ Entraste a las Catacumbas 3D (Piso ${floor}). ¡Derrota al Señor Exánime al sur!`, '#c084fc');
+        };
+
+        window.exitDungeon = function() {
+            setupCityWorld();
+            addChatMessage('all', 'Sistema', 'Has regresado a la Ciudad de Aethelgard 3D.', '#34d399');
+        };
+
+        // =========================================================================
+        // 7. ENEMIGOS 3D Y COMBATE
+        // =========================================================================
+        const ENEMY_TYPES = {
+            goblin: { name: 'Goblin Saqueador', hp: 55, dmg: 9, speed: 5.5, radius: 0.9, exp: 28, gold: 12, ranged: false, colorHex: 0x22c55e },
+            wolf: { name: 'Lobo Sombrío', hp: 65, dmg: 12, speed: 6.8, radius: 1.0, exp: 34, gold: 14, ranged: false, colorHex: 0x64748b },
+            skeleton: { name: 'Esqueleto', hp: 95, dmg: 16, speed: 5.0, radius: 0.95, exp: 48, gold: 22, ranged: false, colorHex: 0xe2e8f0 },
+            dark_mage: { name: 'Acólito Oscuro', hp: 80, dmg: 19, speed: 4.2, radius: 0.95, exp: 55, gold: 26, ranged: true, colorHex: 0x9333ea },
+            boss_lich: { name: '👑 Malakor, Señor Exánime', hp: 540, dmg: 28, speed: 4.0, radius: 1.6, exp: 300, gold: 180, ranged: true, isBoss: true, colorHex: 0xdc2626 }
+        };
+
+        function spawnEnemy3D(x, z, typeKey, level = 1) {
+            const tpl = ENEMY_TYPES[typeKey];
+            const scale = 1 + (level - 1) * 0.28;
+            const mesh = createEnemy3D(typeKey);
+            mesh.position.set(x, 0, z);
+            worldGroup.add(mesh);
+
+            const maxHp = Math.round(tpl.hp * scale);
+            const labelId = createLabel(`${tpl.name} [Nv.${level}] (${maxHp})`, tpl.isBoss ? '#fbbf24' : '#fca5a5');
+            updateLabelPos(labelId, x, tpl.isBoss ? 4.2 : 2.3, z, true);
+
+            state.enemies.push({
+                id: Math.random().toString(36).substr(2, 9),
+                type: typeKey, name: tpl.name, level,
+                x, z, spawnX: x, spawnZ: z,
+                radius: tpl.radius, colorHex: tpl.colorHex,
+                hp: maxHp, maxHp,
+                dmg: Math.round(tpl.dmg * scale),
+                speed: tpl.speed, exp: Math.round(tpl.exp * scale), gold: Math.round(tpl.gold * scale),
+                ranged: tpl.ranged, isBoss: !!tpl.isBoss,
+                attackCd: 1.2, slowTimer: 0,
+                mesh, labelId
+            });
+        }
+
+        function getTotalStats() {
+            const p = state.player;
+            const s = { ...p.stats };
+            if (p.armor) {
+                if (p.armor.bonusInt) s.int += p.armor.bonusInt;
+                if (p.armor.bonusAgi) s.agi += p.armor.bonusAgi;
+            }
+            return s;
+        }
+
+        function recalcPlayerStats(full = false) {
+            const p = state.player;
+            const s = getTotalStats();
+            const armorHp = p.armor ? p.armor.hp : 0;
+            p.maxHp = 85 + s.vit * 14 + p.level * 15 + armorHp;
+            p.maxMp = 55 + s.int * 10 + p.level * 8;
+            p.speed = 9.5 + s.agi * 0.22;
+            if (full) { p.hp = p.maxHp; p.mp = p.maxMp; }
+            else { p.hp = Math.min(p.hp, p.maxHp); p.mp = Math.min(p.mp, p.maxMp); }
+            updateHUD();
+        }
+
+        function getAttackDamage(scaleStat = 'str', mult = 1.0) {
+            const p = state.player;
+            const s = getTotalStats();
+            const wDmg = p.weapon ? p.weapon.dmg : 10;
+            let dmg = (wDmg + s[scaleStat] * 2.4) * mult;
+            if (state.guild && state.guild.buffType === 'dmg') dmg *= 1.15;
+            const critChance = Math.min(0.45, 0.05 + s.agi * 0.015);
+            const isCrit = Math.random() < critChance;
+            if (isCrit) dmg *= 1.65;
+            return { amount: Math.round(dmg), isCrit };
+        }
+
+        window.useBasicAttack = function() {
+            const p = state.player;
+            if (!state.running || p.attackCooldown > 0) return;
+
+            const w = p.weapon || { wType: 'sword', range: 4.5, speed: 0.42, colorHex: 0xffffff };
+            p.attackCooldown = Math.max(0.18, w.speed - getTotalStats().agi * 0.005);
+            p.swingAnim = 0.25;
+
+            const dirX = Math.sin(p.rotY);
+            const dirZ = Math.cos(p.rotY);
+            const statType = w.wType === 'staff' ? 'int' : (w.wType === 'dagger' || w.wType === 'bow') ? 'agi' : 'str';
+
+            if (w.wType === 'staff' || w.wType === 'bow') {
+                const dmgObj = getAttackDamage(statType, 1.0);
+                spawnProjectile3D(true, p.x + dirX * 1.1, 1.2, p.z + dirZ * 1.1, dirX * 26, dirZ * 26, w.colorHex, dmgObj.amount, dmgObj.isCrit, w.range / 26);
+            } else {
+                spawnParticles3D(p.x + dirX * 2.0, 1.2, p.z + dirZ * 2.0, w.colorHex, 10);
+                state.enemies.forEach(en => {
+                    const dx = en.x - p.x;
+                    const dz = en.z - p.z;
+                    const dist = Math.hypot(dx, dz);
+                    if (dist <= w.range + en.radius) {
+                        const dot = (dx / (dist || 1)) * dirX + (dz / (dist || 1)) * dirZ;
+                        if (dot > 0.25 || dist < 1.8) {
+                            const dmgObj = getAttackDamage(statType, 1.0);
+                            damageEnemy(en, dmgObj.amount, dmgObj.isCrit);
+                        }
+                    }
+                });
+            }
+        };
+
+        window.useSkill = function(idx) {
+            const p = state.player;
+            const sk = p.equippedSkills[idx];
+            if (!sk || !state.running) return;
+            if (sk.currentCd > 0 || p.mp < sk.cost) return;
+
+            p.mp -= sk.cost;
+            sk.currentCd = sk.cd;
+            updateHUD();
+
+            const dirX = Math.sin(p.rotY);
+            const dirZ = Math.cos(p.rotY);
+            const s = getTotalStats();
+
+            if (sk.type === 'aoe_melee' || sk.type === 'aoe_freeze') {
+                spawnParticles3D(p.x, 1.0, p.z, sk.colorHex, 28);
+                state.enemies.forEach(en => {
+                    if (Math.hypot(en.x - p.x, en.z - p.z) <= sk.radius + en.radius) {
+                        const dmgObj = getAttackDamage(sk.scaleStat, sk.mult);
+                        damageEnemy(en, dmgObj.amount, dmgObj.isCrit);
+                        if (sk.type === 'aoe_freeze') en.slowTimer = 3.5;
+                    }
+                });
+            } else if (sk.type === 'projectile_explode' || sk.type === 'projectile_pierce') {
+                const dmgObj = getAttackDamage(sk.scaleStat, sk.mult);
+                spawnProjectile3D(true, p.x + dirX, 1.2, p.z + dirZ, dirX * 22, dirZ * 22, sk.colorHex, dmgObj.amount, dmgObj.isCrit, 1.0, sk.type === 'projectile_explode' ? sk.radius : 0, sk.type === 'projectile_pierce');
+            } else if (sk.type === 'fan_projectiles') {
+                for (let i = -2; i <= 2; i++) {
+                    const ang = p.rotY + i * 0.18;
+                    const dmgObj = getAttackDamage(sk.scaleStat, sk.mult);
+                    spawnProjectile3D(true, p.x + Math.sin(ang), 1.2, p.z + Math.cos(ang), Math.sin(ang) * 26, Math.cos(ang) * 26, sk.colorHex, dmgObj.amount, dmgObj.isCrit, 0.65);
+                }
+            } else if (sk.type === 'dash') {
+                spawnParticles3D(p.x, 1.0, p.z, sk.colorHex, 20);
+                p.x = Math.max(-state.worldBounds + 2, Math.min(state.worldBounds - 2, p.x + dirX * 8));
+                p.z = Math.max(-state.worldBounds + 2, Math.min(state.worldBounds - 2, p.z + dirZ * 8));
+                spawnParticles3D(p.x, 1.0, p.z, sk.colorHex, 20);
+                state.enemies.forEach(en => {
+                    if (Math.hypot(en.x - p.x, en.z - p.z) <= 4.5) {
+                        const dmgObj = getAttackDamage(sk.scaleStat, sk.mult);
+                        damageEnemy(en, dmgObj.amount, dmgObj.isCrit);
+                    }
+                });
+            } else if (sk.type === 'buff_heal' || sk.type === 'heal_major') {
+                const heal = Math.round(28 + s[sk.scaleStat] * sk.mult * 4);
+                p.hp = Math.min(p.maxHp, p.hp + heal);
+                if (sk.type === 'buff_heal') p.speedBuffTimer = 5.0;
+                spawnParticles3D(p.x, 1.2, p.z, sk.colorHex, 25);
+                spawnWorldText(p.x, 2.8, p.z, `+${heal} HP`, '#4ade80');
+                updateHUD();
+            }
+        };
+
+        function spawnProjectile3D(fromPlayer, x, y, z, vx, vz, colorHex, dmg, isCrit = false, life = 1.0, explodeRadius = 0, pierce = false) {
+            const mesh = new THREE.Mesh(
+                new THREE.SphereGeometry(explodeRadius > 0 ? 0.42 : 0.25, 10, 10),
+                new THREE.MeshBasicMaterial({ color: colorHex })
+            );
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+            state.projectiles.push({ fromPlayer, x, y, z, vx, vz, colorHex, dmg, isCrit, life, explodeRadius, pierce, mesh });
+        }
+
+        function damageEnemy(en, amount, isCrit = false) {
+            en.hp -= amount;
+            spawnParticles3D(en.x, 1.2, en.z, en.colorHex, 8);
+            spawnWorldText(en.x, 2.5, en.z, isCrit ? `💥${amount}!` : `-${amount}`, isCrit ? '#fbbf24' : '#ffffff');
+            updateLabelText(en.labelId, `${en.name} [Nv.${en.level}] (${Math.max(0, en.hp)})`);
+
+            if (en.hp <= 0) {
+                worldGroup.remove(en.mesh);
+                removeLabel(en.labelId);
+                state.enemies = state.enemies.filter(e => e.id !== en.id);
+                spawnParticles3D(en.x, 1.2, en.z, en.colorHex, 24);
+
+                const goldMult = (state.guild && state.guild.buffType === 'gold') ? 1.2 : 1.0;
+                const goldGain = Math.round(en.gold * goldMult);
+                state.player.gold += goldGain;
+                gainExp(en.exp);
+                addChatMessage('combat', 'Combate', `Derrotaste a ${en.name} (+${en.exp} EXP, +${goldGain} Oro).`, '#cbd5e1');
+
+                if (en.isBoss || Math.random() < 0.45) {
+                    const rarity = en.isBoss ? (Math.random() < 0.5 ? 'legendary' : 'epic') : null;
+                    const drop = generateItem(en.level, rarity);
+                    spawnLoot3D(en.x, en.z, drop);
+                }
+
+                if (en.isBoss) {
+                    addChatMessage('all', '¡HAZANA!', `👑 ¡${state.player.name} derrotó a ${en.name} en el Piso ${state.dungeonFloor}!`, '#fbbf24');
+                    createNPC3D('next_floor_portal', `🌀 Portal al Piso ${state.dungeonFloor + 1}`, en.x, en.z - 3, 0x38bdf8, true);
+                } else if (state.zone === 'city') {
+                    setTimeout(() => {
+                        if (state.zone === 'city') spawnEnemy3D(en.spawnX, en.spawnZ, en.type, Math.max(1, state.player.level - 1));
+                    }, 7000);
+                }
+            }
+        }
+
+        function damagePlayer(amount) {
+            const p = state.player;
+            if (p.invulnTimer > 0) return;
+            const def = p.armor ? p.armor.def : 0;
+            const finalDmg = Math.max(2, amount - def);
+            p.hp -= finalDmg;
+            p.invulnTimer = 0.45;
+            spawnWorldText(p.x, 2.5, p.z, `-${finalDmg}`, '#ef4444');
+            spawnParticles3D(p.x, 1.2, p.z, 0xef4444, 10);
+
+            if (p.hp <= 0) {
+                p.hp = p.maxHp;
+                p.mp = p.maxMp;
+                addChatMessage('all', 'Sistema', '💀 Has caído en combate y regresaste a la ciudad.', '#f87171');
+                setupCityWorld();
+            }
+            updateHUD();
+        }
+
+        function spawnLoot3D(x, z, item) {
+            const rarHex = RARITIES[item.rarity].hex;
+            const mesh = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.45),
+                new THREE.MeshStandardMaterial({ color: rarHex, emissive: rarHex, emissiveIntensity: 0.6 })
+            );
+            mesh.position.set(x, 0.7, z);
+            worldGroup.add(mesh);
+            const labelId = createLabel(`${item.icon} ${item.name}`, RARITIES[item.rarity].color);
+            updateLabelPos(labelId, x, 1.6, z, true);
+            state.lootDrops.push({ x, z, item, mesh, labelId });
+        }
+
+        function gainExp(amount) {
+            const p = state.player;
+            let mult = (state.guild && state.guild.buffType === 'exp') ? 1.15 : 1.0;
+            const finalExp = Math.round(amount * mult);
+            p.exp += finalExp;
+            spawnWorldText(p.x, 2.6, p.z, `+${finalExp} EXP`, '#fbbf24');
+
+            let leveledUp = false;
+            while (p.exp >= p.maxExp) {
+                p.exp -= p.maxExp;
+                p.level++;
+                p.maxExp = Math.round(p.maxExp * 1.45);
+                p.statPoints += 3;
+                leveledUp = true;
+                recalcPlayerStats(true);
+                spawnParticles3D(p.x, 1.2, p.z, 0xfbbf24, 30);
+                spawnWorldText(p.x, 3.3, p.z, '¡SUBIDA DE NIVEL!', '#fde047');
+                addChatMessage('all', 'Sistema', `🎉 ¡Alcanzaste el Nivel ${p.level}!`, '#fde047');
+            }
+            updateHUD();
+            if (leveledUp) savePlayerProfile(false);
+        }
+
+        window.allocateStat = function(key) {
+            if (state.player.statPoints <= 0) return;
+            state.player.stats[key]++;
+            state.player.statPoints--;
+            recalcPlayerStats(false);
+            renderCharPanel();
+            savePlayerProfile(false);
+        };
+
+        // =========================================================================
+        // 8. PARTÍCULAS 3D Y TEXTOS FLOTANTES
+        // =========================================================================
+        function spawnParticles3D(x, y, z, colorHex, count = 12) {
+            const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+            for (let i = 0; i < count; i++) {
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set(x, y, z);
+                scene.add(m);
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 2 + Math.random() * 6;
+                state.particles.push({
+                    mesh: m,
+                    vx: Math.cos(ang) * spd,
+                    vy: 2 + Math.random() * 5,
+                    vz: Math.sin(ang) * spd,
+                    life: 0.45
+                });
+            }
+        }
+
+        function spawnWorldText(x, y, z, text, color = '#fff') {
+            const id = createLabel(text, color);
+            updateLabelPos(id, x, y, z, true);
+            let t = 0;
+            const anim = setInterval(() => {
+                t += 0.04;
+                updateLabelPos(id, x, y + t * 1.4, z, true);
+                if (t >= 0.85) {
+                    clearInterval(anim);
+                    removeLabel(id);
+                }
+            }, 30);
+        }
+
+        // =========================================================================
+        // 9. INTERACCIONES, INVENTARIO, HABILIDADES Y CLANES
+        // =========================================================================
+        window.triggerInteraction = function() {
+            const target = state.nearbyInteractable;
+            if (!target) return;
+
+            if (target.isHiddenShrine) {
+                const skData = target.skillData;
+                if (!state.player.unlockedSkills.some(s => s.id === skData.id)) {
+                    const newSkill = { ...skData, currentCd: 0 };
+                    state.player.unlockedSkills.push(newSkill);
+                    const emptyIdx = state.player.equippedSkills.findIndex(slot => slot === null);
+                    if (emptyIdx !== -1) state.player.equippedSkills[emptyIdx] = newSkill;
+                    renderSkillBar();
+                    addChatMessage('all', 'Descubrimiento', `🔮 ¡Encontraste la Habilidad Oculta [${newSkill.name}]! Ábrela con [K] para equiparla.`, '#e879f9');
+                    spawnWorldText(state.player.x, 2.8, state.player.z, `¡${newSkill.name} Descubierta!`, '#e879f9');
+                    spawnParticles3D(target.x, 1.5, target.z, 0xe879f9, 30);
+                    savePlayerProfile(false);
+                }
+                worldGroup.remove(target.mesh);
+                removeLabel(target.labelId);
+                state.hiddenShrines = state.hiddenShrines.filter(sh => sh !== target);
+                if (!document.getElementById('skillsPanel').classList.contains('hidden')) renderSkillsPanel();
+                return;
+            }
+
+            if (target.isLoot) {
+                if (state.player.inventory.length >= 20) {
+                    spawnWorldText(state.player.x, 2.5, state.player.z, 'Mochila Llena', '#f87171');
+                    return;
+                }
+                state.player.inventory.push(target.item);
+                worldGroup.remove(target.mesh);
+                removeLabel(target.labelId);
+                state.lootDrops = state.lootDrops.filter(l => l !== target);
+                addChatMessage('combat', 'Botín', `Obtuviste: [${target.item.name}]`, RARITIES[target.item.rarity].color);
+                renderInventoryPanel();
+                savePlayerProfile(false);
+                return;
+            }
+
+            const modal = document.getElementById('npcPanel');
+            const title = document.getElementById('npcModalTitle');
+            const dial = document.getElementById('npcModalDialogue');
+            const body = document.getElementById('npcModalBody');
+            modal.classList.remove('hidden');
+
+            if (target.id === 'dungeon_keeper') {
+                title.textContent = '🌀 Portal de Mazmorras 3D';
+                dial.textContent = '"Cruza el umbral hacia las Catacumbas Oscuras. ¡Puedes entrar junto a tus amigos!"';
+                body.innerHTML = `
+                    <button onclick="enterDungeon(1)" class="rpg-btn-gold w-full py-2.5 rounded-lg font-bold text-sm cursor-pointer">⚔️ Entrar a Catacumbas (Piso 1)</button>
+                    <button onclick="enterDungeon(${Math.max(2, state.player.level)})" class="rpg-btn w-full py-2.5 rounded-lg font-bold text-sm text-purple-300 border-purple-500 cursor-pointer">🔥 Modo Heroico (Piso ${Math.max(2, state.player.level)})</button>
+                `;
+            } else if (target.id === 'next_floor_portal') {
+                title.textContent = '🌀 Descender Piso';
+                dial.textContent = '"El abismo continúa más abajo con mejores recompensas."';
+                body.innerHTML = `
+                    <button onclick="enterDungeon(${state.dungeonFloor + 1})" class="rpg-btn-gold w-full py-2.5 rounded-lg font-bold text-sm cursor-pointer">Ir al Piso ${state.dungeonFloor + 1}</button>
+                    <button onclick="exitDungeon()" class="rpg-btn w-full py-2 rounded-lg text-xs cursor-pointer">Volver a Aethelgard</button>
+                `;
+            } else if (target.id === 'exit_portal') {
+                closeNpcPanel();
+                exitDungeon();
+            } else if (target.id === 'blacksmith') {
+                const cost = 45 * state.player.level;
+                title.textContent = '⚒️ Maestro Herrero Goran';
+                dial.textContent = '"Forjo armas 3D de alta calidad para tu aventura."';
+                body.innerHTML = `
+                    <button onclick="buyRandomGear(${cost})" class="rpg-btn-gold w-full py-2.5 rounded-lg font-bold text-sm cursor-pointer">🎲 Forjar Equipo Aleatorio (${cost} 🪙)</button>
+                    <button onclick="buyPotion()" class="rpg-btn w-full py-2 rounded-lg font-semibold text-xs text-emerald-300 cursor-pointer">🧪 Restaurar Salud y Maná (20 🪙)</button>
+                    <button onclick="sellAllUnequipped()" class="rpg-btn w-full py-2 rounded-lg font-semibold text-xs text-amber-300 cursor-pointer">💰 Vender mochila no equipada</button>
+                `;
+            } else if (target.id === 'guild_master') {
+                closeNpcPanel();
+                togglePanel('guildPanel');
+            }
+        };
+
+        window.closeNpcPanel = () => document.getElementById('npcPanel').classList.add('hidden');
+
+        window.buyRandomGear = (cost) => {
+            if (state.player.gold < cost || state.player.inventory.length >= 20) return;
+            state.player.gold -= cost;
+            const item = generateItem(state.player.level);
+            state.player.inventory.push(item);
+            updateHUD(); renderInventoryPanel();
+            savePlayerProfile(false);
+            addChatMessage('combat', 'Forja', `¡Forjaste: ${item.name}!`, RARITIES[item.rarity].color);
+        };
+        window.buyPotion = () => {
+            if (state.player.gold < 20) return;
+            state.player.gold -= 20;
+            recalcPlayerStats(true);
+            savePlayerProfile(false);
+            spawnParticles3D(state.player.x, 1.2, state.player.z, 0x4ade80, 20);
+        };
+        window.sellAllUnequipped = () => {
+            let total = 0;
+            state.player.inventory.forEach(i => total += i.price);
+            state.player.gold += total;
+            state.player.inventory = [];
+            updateHUD(); renderInventoryPanel();
+            savePlayerProfile(false);
+            addChatMessage('combat', 'Comercio', `Vendiste todo por ${total} 🪙.`, '#fbbf24');
+        };
+
+        window.equipItem = function(uid) {
+            const p = state.player;
+            const idx = p.inventory.findIndex(i => i.uid === uid);
+            if (idx === -1) return;
+            const item = p.inventory[idx];
+            p.inventory.splice(idx, 1);
+
+            if (item.kind === 'weapon') {
+                if (p.weapon) p.inventory.push(p.weapon);
+                p.weapon = item;
+                document.getElementById('basicAttackIcon').textContent = item.icon;
+                if (p.weaponPivot) {
+                    while (p.weaponPivot.children.length > 0) p.weaponPivot.remove(p.weaponPivot.children[0]);
+                    p.weaponPivot.add(buildWeaponMesh(item.wType, item.colorHex));
+                }
+                syncPlayerNetwork();
+            } else {
+                if (p.armor) p.inventory.push(p.armor);
+                p.armor = item;
+            }
+            recalcPlayerStats(false);
+            renderInventoryPanel();
+            savePlayerProfile(false);
+        };
+
+        window.copyRoomInvite = function() {
+            navigator.clipboard?.writeText(state.roomCode);
+            addChatMessage('all', 'Multijugador', `📋 Código de sala "${state.roomCode}" copiado. ¡Pásalo a tus amigos para que entren al mismo mundo!`, '#38bdf8');
+        };
+
+        // --- CLANES COMPARTIDOS ---
+        window.createGuild = async function() {
+            const name = document.getElementById('newGuildName').value.trim();
+            const tag = document.getElementById('newGuildTag').value.trim().toUpperCase();
+            if (!name || !tag || state.player.gold < 100) return;
+            state.player.gold -= 100;
+            const newG = {
+                id: 'g_' + Date.now(),
+                name, tag, level: 1, exp: 0, maxExp: 150, buffType: 'exp',
+                members: [state.player.name]
+            };
+            state.guild = newG;
+            if (fbReady) {
+                try { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shared_guilds', newG.id), newG); } catch (e) {}
+            } else {
+                state.sharedGuilds.push(newG);
+            }
+            updateHUD(); renderGuildPanel(); syncPlayerNetwork(); savePlayerProfile(false);
+            addChatMessage('guild', 'Clan', `¡Fundaste el clan [${tag}] ${name}!`, '#fbbf24');
+        };
+
+        window.joinGuild = async function(idx) {
+            const g = { ...state.sharedGuilds[idx] };
+            if (!g.members.includes(state.player.name)) g.members.push(state.player.name);
+            state.guild = g;
+            if (fbReady) {
+                try { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shared_guilds', g.id), g); } catch (e) {}
+            }
+            updateHUD(); renderGuildPanel(); syncPlayerNetwork(); savePlayerProfile(false);
+            addChatMessage('guild', 'Clan', `Te uniste a [${g.tag}] ${g.name}.`, '#34d399');
+        };
+
+        window.donateToGuild = async function() {
+            if (!state.guild || state.player.gold < 50) return;
+            state.player.gold -= 50;
+            state.guild.exp += 60;
+            if (state.guild.exp >= state.guild.maxExp) {
+                state.guild.exp -= state.guild.maxExp;
+                state.guild.level++;
+                state.guild.maxExp = Math.round(state.guild.maxExp * 1.5);
+            }
+            if (fbReady) {
+                try { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shared_guilds', state.guild.id), state.guild); } catch (e) {}
+            }
+            updateHUD(); renderGuildPanel(); savePlayerProfile(false);
+        };
+
+        window.setGuildBuff = async function(type) {
+            if (!state.guild) return;
+            state.guild.buffType = type;
+            if (fbReady) {
+                try { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shared_guilds', state.guild.id), state.guild); } catch (e) {}
+            }
+            renderGuildPanel(); savePlayerProfile(false);
+        };
+
+        window.leaveGuild = () => { state.guild = null; updateHUD(); renderGuildPanel(); syncPlayerNetwork(); savePlayerProfile(false); };
+
+        // =========================================================================
+        // 10. UI PANELS Y CHAT
+        // =========================================================================
+        window.togglePanel = function(id) {
+            ['charPanel', 'invPanel', 'skillsPanel', 'guildPanel'].forEach(pid => {
+                const el = document.getElementById(pid);
+                if (pid === id) {
+                    const show = el.classList.contains('hidden');
+                    el.classList.toggle('hidden');
+                    if (show) {
+                        if (pid === 'charPanel') renderCharPanel();
+                        if (pid === 'invPanel') renderInventoryPanel();
+                        if (pid === 'skillsPanel') renderSkillsPanel();
+                        if (pid === 'guildPanel') renderGuildPanel();
+                    }
+                } else el.classList.add('hidden');
+            });
+        };
+
+        function renderCharPanel() {
+            const p = state.player;
+            const s = getTotalStats();
+            document.getElementById('cpPrimary').textContent = CLASSES[p.primary].name;
+            document.getElementById('cpSecondary').textContent = CLASSES[p.secondary].name;
+            document.getElementById('cpPoints').textContent = p.statPoints;
+            const attrs = [
+                { key: 'str', label: '💪 Fuerza', desc: 'Daño cuerpo a cuerpo' },
+                { key: 'int', label: '🧠 Intelecto', desc: 'Daño mágico y Maná' },
+                { key: 'agi', label: '⚡ Agilidad', desc: 'Crítico, velocidad y dagas/arcos' },
+                { key: 'vit', label: '❤️ Vitalidad', desc: 'Salud máxima' }
+            ];
+            document.getElementById('attributesContainer').innerHTML = attrs.map(a => `
+                <div class="bg-slate-900/80 border border-slate-700 rounded-lg p-2.5 flex items-center justify-between">
+                    <div><div class="font-bold text-xs text-white">${a.label}: <span class="text-amber-400">${s[a.key]}</span></div><div class="text-[10px] text-slate-400">${a.desc}</div></div>
+                    <button onclick="allocateStat('${a.key}')" ${p.statPoints <= 0 ? 'disabled' : ''} class="rpg-btn-gold w-7 h-7 rounded font-bold text-sm disabled:opacity-30 cursor-pointer">+</button>
+                </div>
+            `).join('');
+            document.getElementById('derivedStatsContainer').innerHTML = `
+                <div class="bg-slate-950/70 p-2 rounded">⚔️ Daño Arma: <b>${p.weapon ? p.weapon.dmg : 10}</b></div>
+                <div class="bg-slate-950/70 p-2 rounded">🛡️ Defensa: <b>${p.armor ? p.armor.def : 0}</b></div>
+            `;
+        }
+
+        function renderInventoryPanel() {
+            const p = state.player;
+            if (p.weapon) document.getElementById('equippedWeaponSlot').innerHTML = `<div class="border rounded p-2 ${RARITIES[p.weapon.rarity].css}"><div class="font-bold">${p.weapon.icon} ${p.weapon.name}</div><div class="text-[11px] text-slate-300 mt-1">Daño: +${p.weapon.dmg}</div></div>`;
+            if (p.armor) document.getElementById('equippedArmorSlot').innerHTML = `<div class="border rounded p-2 ${RARITIES[p.armor.rarity].css}"><div class="font-bold">${p.armor.icon} ${p.armor.name}</div><div class="text-[11px] text-slate-300 mt-1">Vida: +${p.armor.hp} | Def: +${p.armor.def}</div></div>`;
+            document.getElementById('invCount').textContent = p.inventory.length;
+            const grid = document.getElementById('inventoryGrid');
+            grid.innerHTML = '';
+            p.inventory.forEach(item => {
+                const card = document.createElement('div');
+                card.className = `bg-slate-900/90 border rounded-lg p-2 flex flex-col items-center text-center cursor-pointer hover:scale-105 transition ${RARITIES[item.rarity].css}`;
+                card.innerHTML = `<span class="text-2xl my-1">${item.icon}</span><div class="text-[10px] font-bold line-clamp-2">${item.name}</div>`;
+                card.onclick = () => equipItem(item.uid);
+                grid.appendChild(card);
+            });
+        }
+
+        window.equipSkillToSlot = (skillId, slotIdx) => {
+            const p = state.player;
+            const sk = p.unlockedSkills.find(s => s.id === skillId);
+            if (!sk) return;
+            p.equippedSkills = p.equippedSkills.map(item => (item && item.id === skillId) ? null : item);
+            p.equippedSkills[slotIdx] = sk;
+            renderSkillBar();
+            renderSkillsPanel();
+            savePlayerProfile(false);
+        };
+
+        window.unequipSkillSlot = (slotIdx) => {
+            state.player.equippedSkills[slotIdx] = null;
+            renderSkillBar();
+            renderSkillsPanel();
+            savePlayerProfile(false);
+        };
+
+        function renderSkillsPanel() {
+            const p = state.player;
+            document.getElementById('unlockedSkillCount').textContent = p.unlockedSkills.length;
+
+            document.getElementById('equippedSkillsConfig').innerHTML = p.equippedSkills.map((sk, idx) => `
+                <div class="bg-slate-950/90 border ${sk ? 'border-amber-500/60' : 'border-slate-800 border-dashed'} rounded-lg p-2 text-center">
+                    <div class="text-[10px] font-bold text-amber-400 mb-1">Espacio [${idx + 1}]</div>
+                    ${sk ? `
+                        <div class="text-xl">${sk.icon}</div>
+                        <div class="text-[10px] font-semibold text-white truncate">${sk.name}</div>
+                        <button onclick="unequipSkillSlot(${idx})" class="mt-1 text-[9px] text-red-400 hover:underline cursor-pointer">Quitar</button>
+                    ` : `<div class="text-[10px] text-slate-500 py-2">Vacío</div>`}
+                </div>
+            `).join('');
+
+            document.getElementById('skillsListContainer').innerHTML = p.unlockedSkills.map(sk => {
+                const equippedIdx = p.equippedSkills.findIndex(e => e && e.id === sk.id);
+                return `
+                <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-3 flex flex-col gap-2">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-slate-950 border border-amber-500/50 flex items-center justify-center text-2xl shrink-0">${sk.icon}</div>
+                        <div class="flex-1">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-sm text-amber-300">${sk.name}</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-fuchsia-300">${sk.origin || 'Clase'}</span>
+                            </div>
+                            <div class="text-[11px] text-cyan-400 font-semibold">${sk.cost} MP • ${sk.cd}s Enfriamiento</div>
+                            <p class="text-xs text-slate-300 mt-1">${sk.desc}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                        <span class="text-[10px] text-slate-400">${equippedIdx !== -1 ? `✅ Equipada en espacio [${equippedIdx + 1}]` : 'Equipar en tecla:'}</span>
+                        <div class="flex gap-1">
+                            ${[0, 1, 2, 3].map(sIdx => `
+                                <button onclick="equipSkillToSlot('${sk.id}', ${sIdx})"
+                                    class="px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${equippedIdx === sIdx ? 'bg-amber-500 text-slate-950' : 'rpg-btn text-slate-200'}">
+                                    [${sIdx + 1}]
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderGuildPanel() {
+            const container = document.getElementById('guildContent');
+            const g = state.guild;
+            if (!g) {
+                container.innerHTML = `
+                    <div class="bg-slate-900/80 border border-slate-700 rounded-lg p-3.5 mb-4">
+                        <h4 class="text-xs font-bold uppercase text-amber-400 mb-2">Fundar Clan Compartido (100 🪙)</h4>
+                        <div class="flex gap-2 mb-2">
+                            <input id="newGuildName" type="text" placeholder="Nombre del Clan" maxlength="20" class="flex-1 bg-slate-950 border border-slate-600 rounded px-2.5 py-1.5 text-xs text-white">
+                            <input id="newGuildTag" type="text" placeholder="TAG" maxlength="4" class="w-20 bg-slate-950 border border-slate-600 rounded px-2.5 py-1.5 text-xs text-white uppercase">
+                        </div>
+                        <button onclick="createGuild()" class="rpg-btn-gold w-full py-2 rounded-lg text-xs font-bold cursor-pointer">Crear Clan</button>
+                    </div>
+                    <h4 class="text-xs font-bold uppercase text-slate-400 mb-2">Clanes Activos</h4>
+                    <div class="space-y-2">
+                        ${state.sharedGuilds.map((ag, idx) => `
+                            <div class="bg-slate-900/70 border border-slate-700 rounded-lg p-3 flex items-center justify-between">
+                                <div><div class="font-bold text-sm text-white"><span class="text-amber-400">[${ag.tag}]</span> ${ag.name}</div><div class="text-[11px] text-slate-400">Nv.${ag.level} • Miembros: ${ag.members.length}</div></div>
+                                <button onclick="joinGuild(${idx})" class="rpg-btn px-3 py-1.5 rounded text-xs font-bold text-emerald-300 cursor-pointer">Unirse</button>
+                            </div>
+                        `).join('')}
+                    </div>`;
+            } else {
+                container.innerHTML = `
+                    <div class="bg-slate-900 border border-amber-500/50 rounded-xl p-4 mb-4">
+                        <div class="flex justify-between items-center"><h4 class="font-rpg text-xl font-bold text-white"><span class="text-amber-400">[${g.tag}]</span> ${g.name}</h4><span class="text-xs font-bold text-amber-300">Nv.${g.level}</span></div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <span class="text-xs text-cyan-300">Bono: ${g.buffType === 'exp' ? '+15% EXP' : g.buffType === 'dmg' ? '+15% Daño' : '+20% Oro'}</span>
+                            <button onclick="donateToGuild()" class="rpg-btn-gold px-3 py-1.5 rounded text-xs font-bold cursor-pointer">Donar 50 🪙</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-xs mb-3">
+                        <button onclick="setGuildBuff('exp')" class="rpg-btn py-1.5 rounded cursor-pointer">+15% EXP</button>
+                        <button onclick="setGuildBuff('dmg')" class="rpg-btn py-1.5 rounded cursor-pointer">+15% Daño</button>
+                        <button onclick="setGuildBuff('gold')" class="rpg-btn py-1.5 rounded cursor-pointer">+20% Oro</button>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3"><b>Miembros:</b> ${g.members.join(', ')}</div>
+                    <button onclick="leaveGuild()" class="text-xs text-red-400 hover:underline cursor-pointer">Abandonar Clan</button>`;
+            }
+        }
+
+        function renderSkillBar() {
+            document.getElementById('skillBarSlots').innerHTML = state.player.equippedSkills.map((sk, idx) => `
+                <div onclick="${sk ? `useSkill(${idx})` : `togglePanel('skillsPanel')`}" class="relative w-12 h-12 rounded-xl bg-slate-900 border ${sk ? 'border-slate-600 hover:border-amber-400' : 'border-slate-800 border-dashed'} flex flex-col items-center justify-center cursor-pointer overflow-hidden" title="${sk ? sk.name : 'Espacio libre - Clic para elegir habilidad [K]'}">
+                    <span class="text-xl">${sk ? sk.icon : '➕'}</span>
+                    <span class="text-[9px] ${sk ? 'text-amber-300' : 'text-slate-500'} font-bold">${idx + 1}</span>
+                    <div id="skillCdOverlay_${idx}" class="hidden absolute inset-0 bg-slate-950/80 flex items-center justify-center text-xs font-bold text-white"></div>
+                </div>
+            `).join('');
+        }
+
+        function updateHUD() {
+            const p = state.player;
+            document.getElementById('hudAvatar').textContent = p.name.charAt(0).toUpperCase();
+            document.getElementById('hudLevel').textContent = `Nv.${p.level}`;
+            document.getElementById('hudName').textContent = p.name;
+            document.getElementById('hudClassTitle').textContent = p.hybridTitle;
+            document.getElementById('hudGold').querySelector('span').textContent = p.gold;
+            const tagEl = document.getElementById('hudGuildTag');
+            if (state.guild) { tagEl.textContent = `[${state.guild.tag}] `; tagEl.classList.remove('hidden'); }
+            else tagEl.classList.add('hidden');
+
+            document.getElementById('hudHpBar').style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
+            document.getElementById('hudHpText').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+            document.getElementById('hudMpBar').style.width = `${Math.max(0, (p.mp / p.maxMp) * 100)}%`;
+            document.getElementById('hudMpText').textContent = `${Math.ceil(p.mp)} / ${p.maxMp}`;
+            document.getElementById('hudExpBar').style.width = `${Math.min(100, (p.exp / p.maxExp) * 100)}%`;
+
+            const alertBtn = document.getElementById('hudStatAlert');
+            if (p.statPoints > 0) { alertBtn.classList.remove('hidden'); document.getElementById('hudStatPoints').textContent = p.statPoints; }
+            else alertBtn.classList.add('hidden');
+        }
+
+        // --- CHAT ---
+        const chatHistory = [];
+        function addChatMessage(channel, sender, text, color = '#e2e8f0') {
+            chatHistory.push({ channel, sender, text, color });
+            if (chatHistory.length > 60) chatHistory.shift();
+            renderChat();
+        }
+        window.setChatTab = function(tab) {
+            state.chatTab = tab;
+            document.querySelectorAll('.chat-tab').forEach(b => b.className = 'chat-tab px-3 py-1.5 font-semibold text-slate-400 hover:text-white cursor-pointer');
+            document.getElementById(`tab-${tab}`).className = 'chat-tab px-3 py-1.5 font-semibold text-amber-400 border-b-2 border-amber-400 cursor-pointer';
+            renderChat();
+        };
+        function renderChat() {
+            const box = document.getElementById('chatMessages');
+            box.innerHTML = chatHistory.filter(m => state.chatTab === 'all' || m.channel === state.chatTab)
+                .map(m => `<div style="color:${m.color}"><span class="font-bold">[${m.sender}]:</span> <span>${m.text}</span></div>`).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+        window.sendChatMessage = async function(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const txt = input.value.trim();
+            if (!txt) return;
+            const prefix = state.guild ? `[${state.guild.tag}] ${state.player.name}` : state.player.name;
+            const ch = state.chatTab === 'guild' && state.guild ? 'guild' : 'all';
+            const color = ch === 'guild' ? '#34d399' : '#f8fafc';
+            input.value = '';
+
+            if (fbReady && currentUid) {
+                try {
+                    const chatCol = collection(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_chat`);
+                    await addDoc(chatCol, {
+                        channel: ch,
+                        sender: prefix,
+                        text: txt,
+                        color: color,
+                        uid: currentUid,
+                        ts: Date.now()
+                    });
+                } catch (err) {
+                    addChatMessage(ch, prefix, txt, color);
+                }
+            } else {
+                addChatMessage(ch, prefix, txt, color);
+            }
+        };
+
+        // =========================================================================
+        // 11. CREACIÓN DE PERSONAJE E INICIO
+        // =========================================================================
+        function initCharCreation() {
+            const pList = document.getElementById('primaryClassList');
+            const sList = document.getElementById('secondaryClassList');
+            document.getElementById('heroNameInput').addEventListener('input', loadLocalFallbackProfile);
+            Object.values(CLASSES).forEach(cls => {
+                const b1 = document.createElement('button');
+                b1.className = 'p-2.5 rounded-lg border text-left flex items-center gap-2.5 cursor-pointer';
+                b1.innerHTML = `<span class="text-2xl">${cls.icon}</span><div><div class="font-bold text-sm text-white">${cls.name}</div><div class="text-[10px] text-slate-400">${cls.role}</div></div>`;
+                b1.onclick = () => { selectedPrimary = cls.id; updateCreationUI(); };
+                pList.appendChild(b1);
+
+                const b2 = document.createElement('button');
+                b2.className = 'p-2.5 rounded-lg border text-left flex items-center gap-2.5 cursor-pointer';
+                b2.innerHTML = `<span class="text-2xl">${cls.icon}</span><div><div class="font-bold text-sm text-white">${cls.name}</div><div class="text-[10px] text-slate-400">+Subclase</div></div>`;
+                b2.onclick = () => { selectedSecondary = cls.id; updateCreationUI(); };
+                sList.appendChild(b2);
+            });
+            updateCreationUI();
+        }
+
+        function updateCreationUI() {
+            const keys = Object.keys(CLASSES);
+            keys.forEach((k, i) => {
+                document.getElementById('primaryClassList').children[i].className = `p-2.5 rounded-lg border text-left flex items-center gap-2.5 cursor-pointer ${k === selectedPrimary ? 'bg-amber-500/20 border-amber-400' : 'bg-slate-900/70 border-slate-700'}`;
+                document.getElementById('secondaryClassList').children[i].className = `p-2.5 rounded-lg border text-left flex items-center gap-2.5 cursor-pointer ${k === selectedSecondary ? 'bg-cyan-500/20 border-cyan-400' : 'bg-slate-900/70 border-slate-700'}`;
+            });
+            const c1 = CLASSES[selectedPrimary];
+            const c2 = CLASSES[selectedSecondary];
+            const hyb = HYBRID_TITLES[`${selectedPrimary}_${selectedSecondary}`];
+            document.getElementById('hybridTitle').textContent = hyb.title;
+            document.getElementById('hybridDesc').textContent = hyb.desc;
+
+            const st = {
+                str: c1.stats.str + Math.ceil(c2.stats.str * 0.6),
+                int: c1.stats.int + Math.ceil(c2.stats.int * 0.6),
+                agi: c1.stats.agi + Math.ceil(c2.stats.agi * 0.6),
+                vit: c1.stats.vit + Math.ceil(c2.stats.vit * 0.6)
+            };
+            document.getElementById('previewStats').innerHTML = `
+                <div class="bg-slate-950/70 px-2 py-1 rounded text-red-300">💪 FUE: <b>${st.str}</b></div>
+                <div class="bg-slate-950/70 px-2 py-1 rounded text-blue-300">🧠 INT: <b>${st.int}</b></div>
+                <div class="bg-slate-950/70 px-2 py-1 rounded text-emerald-300">⚡ AGI: <b>${st.agi}</b></div>
+                <div class="bg-slate-950/70 px-2 py-1 rounded text-amber-300">❤️ VIT: <b>${st.vit}</b></div>
+            `;
+            const defaultSkill = c1.skills.find(s => s.id === c1.defaultSkillId) || c1.skills[0];
+            document.getElementById('previewSkills').innerHTML = `
+                <div class="bg-slate-950/60 px-2 py-1 rounded border border-amber-500/40 text-amber-200">${defaultSkill.icon} <b>[1] ${defaultSkill.name}</b> <span class="text-[10px] text-slate-400">(Por defecto)</span></div>
+                <div class="text-[10px] text-cyan-300 mt-1">+ ${c2.skills.length} habilidades elegibles de ${c2.name} y Altares Ocultos en el mundo.</div>
+            `;
+        }
+
+        document.getElementById('startGameBtn').onclick = () => {
+            const p = state.player;
+            p.name = document.getElementById('heroNameInput').value.trim() || 'Aventurero';
+            state.roomCode = (document.getElementById('roomCodeInput').value.trim() || 'AETHEL-1').toUpperCase();
+            document.getElementById('hudRoomCode').textContent = state.roomCode;
+
+            const c1 = CLASSES[selectedPrimary];
+            const c2 = CLASSES[selectedSecondary];
+            p.primary = selectedPrimary;
+            p.secondary = selectedSecondary;
+            p.hybridTitle = HYBRID_TITLES[`${selectedPrimary}_${selectedSecondary}`].title;
+
+            if (savedProfileData && savedProfileData.level) {
+                p.level = savedProfileData.level || 1;
+                p.exp = savedProfileData.exp || 0;
+                p.maxExp = savedProfileData.maxExp || 100;
+                p.statPoints = savedProfileData.statPoints || 0;
+                p.gold = savedProfileData.gold ?? 80;
+                p.stats = savedProfileData.stats || {
+                    str: c1.stats.str + Math.ceil(c2.stats.str * 0.6),
+                    int: c1.stats.int + Math.ceil(c2.stats.int * 0.6),
+                    agi: c1.stats.agi + Math.ceil(c2.stats.agi * 0.6),
+                    vit: c1.stats.vit + Math.ceil(c2.stats.vit * 0.6)
+                };
+                p.weapon = savedProfileData.weapon || null;
+                p.armor = savedProfileData.armor || null;
+                p.inventory = Array.isArray(savedProfileData.inventory) ? savedProfileData.inventory : [];
+                if (savedProfileData.guild) state.guild = savedProfileData.guild;
+
+                const starterSkillObj = c1.skills.find(s => s.id === c1.defaultSkillId) || c1.skills[0];
+                const starterSkill = { ...starterSkillObj, currentCd: 0, origin: `Defecto (${c1.name})` };
+                const subSelectable = c2.skills.map(s => ({ ...s, currentCd: 0, origin: `Subclase (${c2.name})` }));
+                const baseUnlocked = [starterSkill, ...subSelectable];
+
+                if (Array.isArray(savedProfileData.unlockedSkills) && savedProfileData.unlockedSkills.length > 0) {
+                    const merged = [...baseUnlocked];
+                    savedProfileData.unlockedSkills.forEach(savedSk => {
+                        if (!merged.some(m => m.id === savedSk.id)) {
+                            merged.push({ ...savedSk, currentCd: 0 });
+                        }
+                    });
+                    p.unlockedSkills = merged;
+                } else {
+                    p.unlockedSkills = baseUnlocked;
+                }
+
+                if (Array.isArray(savedProfileData.equippedSkillIds)) {
+                    p.equippedSkills = savedProfileData.equippedSkillIds.map(id =>
+                        id ? (p.unlockedSkills.find(s => s.id === id) || null) : null
+                    );
+                } else {
+                    p.equippedSkills = [starterSkill, null, null, null];
+                }
+            } else {
+                p.stats = {
+                    str: c1.stats.str + Math.ceil(c2.stats.str * 0.6),
+                    int: c1.stats.int + Math.ceil(c2.stats.int * 0.6),
+                    agi: c1.stats.agi + Math.ceil(c2.stats.agi * 0.6),
+                    vit: c1.stats.vit + Math.ceil(c2.stats.vit * 0.6)
+                };
+                const starterSkillObj = c1.skills.find(s => s.id === c1.defaultSkillId) || c1.skills[0];
+                const starterSkill = { ...starterSkillObj, currentCd: 0, origin: `Defecto (${c1.name})` };
+                const subSelectable = c2.skills.map(s => ({ ...s, currentCd: 0, origin: `Subclase (${c2.name})` }));
+                p.unlockedSkills = [starterSkill, ...subSelectable];
+                p.equippedSkills = [starterSkill, null, null, null];
+
+                const startWMap = { warrior: 'sword', mage: 'staff', rogue: 'dagger', cleric: 'mace' };
+                const wTpl = ITEM_TEMPLATES.find(t => t.wType === startWMap[selectedPrimary]);
+                p.weapon = { uid: 'w0', name: wTpl.name + ' de Aprendiz', kind: 'weapon', wType: wTpl.wType, icon: wTpl.icon, rarity: 'common', dmg: wTpl.baseDmg, range: wTpl.range, speed: wTpl.speed, colorHex: wTpl.colorHex, price: 15 };
+                p.armor = { uid: 'a0', name: 'Túnica de Viajero', kind: 'armor', icon: '🦺', rarity: 'common', hp: 25, def: 2, price: 15 };
+                p.inventory.push(generateItem(1, 'rare', 'weapon'));
+            }
+
+            if (p.weapon) {
+                document.getElementById('basicAttackIcon').textContent = p.weapon.icon;
+            }
+
+            const avatar = createCharacter3D(c1.colorHex, p.weapon ? p.weapon.wType : 'sword', p.weapon ? p.weapon.colorHex : 0xe2e8f0);
+            p.meshGroup = avatar.group;
+            p.weaponPivot = avatar.weaponPivot;
+            scene.add(p.meshGroup);
+
+            recalcPlayerStats(true);
+            document.getElementById('charCreationScreen').classList.add('hidden');
+            document.getElementById('gameHUD').classList.remove('hidden');
+
+            setupCityWorld();
+            renderSkillBar();
+            updateHUD();
+            listenToRoomPlayers();
+            syncPlayerNetwork();
+            savePlayerProfile(false);
+
+            addChatMessage('all', 'Sistema', `¡Bienvenido a la sala ${state.roomCode}, ${p.name}!`, '#fbbf24');
+            addChatMessage('all', 'Sistema', 'WASD: Mover | Clic Der: Rotar Cámara | Clic Izq/F: Atacar | 1-4: Habilidades | E: Interactuar.', '#94a3b8');
+
+            state.running = true;
+        };
+
+        // =========================================================================
+        // 12. CONTROLES DE CÁMARA 3D Y TECLADO
+        // =========================================================================
+        window.addEventListener('keydown', e => {
+            if (document.activeElement.tagName === 'INPUT') return;
+            const k = e.key.toLowerCase();
+            state.keys[k] = true;
+            if (k === ' ') {
+                if (state.player.onGround) { state.player.vy = 9.5; state.player.onGround = false; }
+            }
+            if (k === 'f') useBasicAttack();
+            if (k === '1') useSkill(0);
+            if (k === '2') useSkill(1);
+            if (k === '3') useSkill(2);
+            if (k === '4') useSkill(3);
+            if (k === 'e') triggerInteraction();
+            if (k === 'c') togglePanel('charPanel');
+            if (k === 'i') togglePanel('invPanel');
+            if (k === 'k') togglePanel('skillsPanel');
+            if (k === 'g') togglePanel('guildPanel');
+            if (k === 'escape') {
+                closeNpcPanel();
+                ['charPanel', 'invPanel', 'skillsPanel', 'guildPanel'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            }
+        });
+
+        window.addEventListener('keyup', e => { state.keys[e.key.toLowerCase()] = false; });
+
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
+        canvas.addEventListener('mousedown', e => {
+            if (!state.running) return;
+            if (e.button === 2) {
+                state.isRightDragging = true;
+                state.lastMouse = { x: e.clientX, y: e.clientY };
+            } else if (e.button === 0) {
+                useBasicAttack();
+            }
+        });
+        window.addEventListener('mouseup', e => { if (e.button === 2) state.isRightDragging = false; });
+        window.addEventListener('mousemove', e => {
+            if (state.isRightDragging) {
+                const dx = e.clientX - state.lastMouse.x;
+                const dy = e.clientY - state.lastMouse.y;
+                state.lastMouse = { x: e.clientX, y: e.clientY };
+                state.camYaw -= dx * 0.007;
+                state.camPitch = Math.max(0.2, Math.min(1.25, state.camPitch + dy * 0.006));
+            }
+        });
+        window.addEventListener('wheel', e => {
+            if (state.running) {
+                state.camDist = Math.max(7, Math.min(28, state.camDist + e.deltaY * 0.01));
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // =========================================================================
+        // 13. BUCLE PRINCIPAL DE SIMULACIÓN 3D Y RADAR
+        // =========================================================================
+        const miniCanvas = document.getElementById('minimapCanvas');
+        const miniCtx = miniCanvas.getContext('2d');
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, clock.getDelta());
+
+            if (state.running) {
+                const p = state.player;
+                if (p.mp < p.maxMp) p.mp = Math.min(p.maxMp, p.mp + (4 + getTotalStats().int * 0.4) * dt);
+                if (p.hp < p.maxHp && state.zone === 'city') p.hp = Math.min(p.maxHp, p.hp + 6 * dt);
+                if (p.attackCooldown > 0) p.attackCooldown -= dt;
+                if (p.invulnTimer > 0) p.invulnTimer -= dt;
+                if (p.speedBuffTimer > 0) p.speedBuffTimer -= dt;
+
+                if (p.swingAnim > 0) {
+                    p.swingAnim -= dt;
+                    if (p.weaponPivot) {
+                        p.weaponPivot.rotation.x = (Math.PI / 4) + Math.sin((0.25 - p.swingAnim) * 25) * 1.4;
+                    }
+                } else if (p.weaponPivot) {
+                    p.weaponPivot.rotation.x = Math.PI / 4;
+                }
+
+                p.equippedSkills.forEach((sk, idx) => {
+                    const ov = document.getElementById(`skillCdOverlay_${idx}`);
+                    if (!sk) {
+                        if (ov) ov.classList.add('hidden');
+                        return;
+                    }
+                    if (sk.currentCd > 0) {
+                        sk.currentCd = Math.max(0, sk.currentCd - dt);
+                        if (ov) { ov.classList.remove('hidden'); ov.textContent = sk.currentCd.toFixed(1); }
+                    } else if (ov) ov.classList.add('hidden');
+                });
+
+                let moveF = 0, moveR = 0;
+                if (state.keys['w'] || state.keys['arrowup']) moveF += 1;
+                if (state.keys['s'] || state.keys['arrowdown']) moveF -= 1;
+                if (state.keys['d'] || state.keys['arrowright']) moveR += 1;
+                if (state.keys['a'] || state.keys['arrowleft']) moveR -= 1;
+
+                if (moveF !== 0 || moveR !== 0) {
+                    const forwardX = -Math.sin(state.camYaw);
+                    const forwardZ = -Math.cos(state.camYaw);
+                    const rightX = Math.cos(state.camYaw);
+                    const rightZ = -Math.sin(state.camYaw);
+
+                    let vx = forwardX * moveF + rightX * moveR;
+                    let vz = forwardZ * moveF + rightZ * moveR;
+                    const len = Math.hypot(vx, vz) || 1;
+                    vx /= len; vz /= len;
+
+                    const spd = p.speed * (p.speedBuffTimer > 0 ? 1.35 : 1.0);
+                    let nx = Math.max(-state.worldBounds, Math.min(state.worldBounds, p.x + vx * spd * dt));
+                    let nz = Math.max(-state.worldBounds, Math.min(state.worldBounds, p.z + vz * spd * dt));
+
+                    let blocked = false;
+                    for (const ob of state.obstacles) {
+                        if (Math.hypot(nx - ob.x, nz - ob.z) < ob.r + 0.6) { blocked = true; break; }
+                    }
+                    if (!blocked) { p.x = nx; p.z = nz; }
+                    p.rotY = Math.atan2(vx, vz);
+                }
+
+                if (!p.onGround || p.y > 0) {
+                    p.vy -= 24 * dt;
+                    p.y += p.vy * dt;
+                    if (p.y <= 0) { p.y = 0; p.vy = 0; p.onGround = true; }
+                }
+
+                if (p.meshGroup) {
+                    p.meshGroup.position.set(p.x, p.y, p.z);
+                    p.meshGroup.rotation.y = p.rotY;
+                }
+
+                const camX = p.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+                const camY = p.y + 1.8 + Math.sin(state.camPitch) * state.camDist;
+                const camZ = p.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+                camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.18);
+                camera.lookAt(p.x, p.y + 1.5, p.z);
+
+                document.getElementById('playerCoords').textContent = `X:${Math.round(p.x)} Z:${Math.round(p.z)}`;
+
+                const remoteList = Object.values(state.remotePlayers);
+                document.getElementById('onlineCount').textContent = 1 + remoteList.length;
+                remoteList.forEach(rp => {
+                    rp.meshGroup.position.lerp(rp.targetPos, 0.2);
+                    rp.meshGroup.rotation.y = rp.targetRot;
+                    updateLabelPos(rp.labelId, rp.meshGroup.position.x, rp.meshGroup.position.y + 2.5, rp.meshGroup.position.z, rp.zone === state.zone);
+                });
+
+                let closest = null;
+                let minD = 3.8;
+                state.npcs.forEach(n => {
+                    if (n.isPortal) n.mesh.children[0].rotation.z += dt * 1.5;
+                    const d = Math.hypot(p.x - n.x, p.z - n.z);
+                    if (d < minD) { minD = d; closest = n; }
+                });
+                state.lootDrops.forEach(l => {
+                    l.mesh.rotation.y += dt * 2.5;
+                    l.mesh.position.y = 0.7 + Math.sin(clock.elapsedTime * 4) * 0.15;
+                    const d = Math.hypot(p.x - l.x, p.z - l.z);
+                    if (d < minD) { minD = d; closest = { ...l, isLoot: true, orig: l }; }
+                });
+                state.hiddenShrines.forEach(sh => {
+                    sh.crystal.rotation.y += dt * 1.8;
+                    sh.ring.rotation.z -= dt * 2.2;
+                    sh.crystal.position.y = 1.35 + Math.sin(clock.elapsedTime * 3) * 0.15;
+                    const d = Math.hypot(p.x - sh.x, p.z - sh.z);
+                    if (d < minD) { minD = d; closest = { ...sh, isHiddenShrine: true, orig: sh }; }
+                });
+                state.nearbyInteractable = (closest && (closest.isLoot || closest.isHiddenShrine)) ? closest.orig : closest;
+                if (state.nearbyInteractable && closest.isHiddenShrine) state.nearbyInteractable.isHiddenShrine = true;
+                if (state.nearbyInteractable && closest.isLoot) state.nearbyInteractable.isLoot = true;
+
+                const prompt = document.getElementById('interactPrompt');
+                if (state.nearbyInteractable) {
+                    prompt.classList.remove('hidden');
+                    let lbl = state.nearbyInteractable.name;
+                    if (state.nearbyInteractable.item) lbl = `Recoger ${state.nearbyInteractable.item.name}`;
+                    else if (state.nearbyInteractable.skillData) lbl = `Absorber Habilidad Oculta: ${state.nearbyInteractable.skillData.name}`;
+                    prompt.innerHTML = `Pulsa <span class="bg-amber-500 text-slate-950 font-bold px-1.5 py-0.5 rounded mx-1">E</span> para ${lbl}`;
+                } else prompt.classList.add('hidden');
+
+                state.enemies.forEach(en => {
+                    if (en.slowTimer > 0) en.slowTimer -= dt;
+                    if (en.attackCd > 0) en.attackCd -= dt;
+                    const dist = Math.hypot(p.x - en.x, p.z - en.z);
+                    const aggro = en.isBoss ? 26 : 18;
+                    if (dist < aggro) {
+                        const stopR = en.ranged ? 11 : en.radius + 1.1;
+                        en.mesh.rotation.y = Math.atan2(p.x - en.x, p.z - en.z);
+                        if (dist > stopR) {
+                            const spd = en.speed * (en.slowTimer > 0 ? 0.5 : 1.0);
+                            en.x += ((p.x - en.x) / dist) * spd * dt;
+                            en.z += ((p.z - en.z) / dist) * spd * dt;
+                            en.mesh.position.set(en.x, 0, en.z);
+                        } else if (en.attackCd <= 0) {
+                            en.attackCd = en.isBoss ? 1.4 : 1.7;
+                            if (en.ranged) {
+                                const ang = Math.atan2(p.x - en.x, p.z - en.z);
+                                (en.isBoss ? [-0.25, 0, 0.25] : [0]).forEach(off => {
+                                    spawnProjectile3D(false, en.x, 1.2, en.z, Math.sin(ang + off) * 16, Math.cos(ang + off) * 16, 0xc084fc, en.dmg, false, 1.5);
+                                });
+                            } else damagePlayer(en.dmg);
+                        }
+                    }
+                    updateLabelPos(en.labelId, en.x, en.isBoss ? 4.2 : 2.3, en.z, true);
+                });
+
+                for (let i = state.projectiles.length - 1; i >= 0; i--) {
+                    const pr = state.projectiles[i];
+                    pr.x += pr.vx * dt;
+                    pr.z += pr.vz * dt;
+                    pr.life -= dt;
+                    pr.mesh.position.set(pr.x, pr.y, pr.z);
+
+                    if (pr.life <= 0) {
+                        scene.remove(pr.mesh);
+                        state.projectiles.splice(i, 1);
+                        continue;
+                    }
+                    if (pr.fromPlayer) {
+                        let hit = false;
+                        for (let j = state.enemies.length - 1; j >= 0; j--) {
+                            const en = state.enemies[j];
+                            if (Math.hypot(pr.x - en.x, pr.z - en.z) <= en.radius + 0.6) {
+                                if (pr.explodeRadius > 0) {
+                                    spawnParticles3D(pr.x, 1.2, pr.z, pr.colorHex, 24);
+                                    state.enemies.forEach(e2 => {
+                                        if (Math.hypot(pr.x - e2.x, pr.z - e2.z) <= pr.explodeRadius + e2.radius) damageEnemy(e2, pr.dmg, pr.isCrit);
+                                    });
+                                } else damageEnemy(en, pr.dmg, pr.isCrit);
+                                hit = true;
+                                if (!pr.pierce) break;
+                            }
+                        }
+                        if (hit && !pr.pierce) { scene.remove(pr.mesh); state.projectiles.splice(i, 1); }
+                    } else {
+                        if (Math.hypot(pr.x - p.x, pr.z - p.z) <= 1.0) {
+                            damagePlayer(pr.dmg);
+                            scene.remove(pr.mesh);
+                            state.projectiles.splice(i, 1);
+                        }
+                    }
+                }
+
+                for (let i = state.particles.length - 1; i >= 0; i--) {
+                    const pt = state.particles[i];
+                    pt.mesh.position.x += pt.vx * dt;
+                    pt.mesh.position.y += pt.vy * dt;
+                    pt.mesh.position.z += pt.vz * dt;
+                    pt.vy -= 12 * dt;
+                    pt.life -= dt;
+                    if (pt.life <= 0) { scene.remove(pt.mesh); state.particles.splice(i, 1); }
+                }
+
+                updateHUD();
+                projectLabelsToScreen();
+                renderRadar();
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function renderRadar() {
+            const w = miniCanvas.width;
+            const h = miniCanvas.height;
+            miniCtx.clearRect(0, 0, w, h);
+            const scale = (w / 2) / state.worldBounds;
+            const cx = w / 2, cz = h / 2;
+
+            state.npcs.forEach(n => {
+                miniCtx.fillStyle = '#fbbf24';
+                miniCtx.beginPath(); miniCtx.arc(cx + n.x * scale, cz + n.z * scale, 3.5, 0, Math.PI * 2); miniCtx.fill();
+            });
+            state.hiddenShrines.forEach(sh => {
+                miniCtx.fillStyle = '#e879f9';
+                miniCtx.beginPath(); miniCtx.arc(cx + sh.x * scale, cz + sh.z * scale, 4, 0, Math.PI * 2); miniCtx.fill();
+            });
+            state.enemies.forEach(en => {
+                miniCtx.fillStyle = en.isBoss ? '#f59e0b' : '#ef4444';
+                miniCtx.beginPath(); miniCtx.arc(cx + en.x * scale, cz + en.z * scale, en.isBoss ? 4.5 : 2.5, 0, Math.PI * 2); miniCtx.fill();
+            });
+            Object.values(state.remotePlayers).forEach(rp => {
+                if (rp.zone !== state.zone) return;
+                miniCtx.fillStyle = '#38bdf8';
+                miniCtx.beginPath(); miniCtx.arc(cx + rp.meshGroup.position.x * scale, cz + rp.meshGroup.position.z * scale, 3.5, 0, Math.PI * 2); miniCtx.fill();
+            });
+            miniCtx.fillStyle = '#ffffff';
+            miniCtx.beginPath(); miniCtx.arc(cx + state.player.x * scale, cz + state.player.z * scale, 3.5, 0, Math.PI * 2); miniCtx.fill();
+        }
+
+        initCharCreation();
+        initMultiplayerCloud();
+        animate();
+    </script>
+</body>
+</html>
